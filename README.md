@@ -1,10 +1,10 @@
-# 蚂蚁数科 DTMaaS for Magpie / OpenCode
+# 蚂蚁数科DTMaaS for Magpie / OpenCode
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
 
 把蚂蚁数科 **DTMaaS**（[maas.antdigital.com](https://maas.antdigital.com)）接入 Magpie（以及 OpenCode）的供应商插件：点击登录后由插件**拉起系统 Chromium 浏览器**打开 DTMaaS 控制台，用户在浏览器里完成登录，插件自动捕获并持久化该会话的 Cookie（含 HttpOnly），用于后续额度/账号请求的认证；同时可自动读取并验证控制台已有的 API Key 用于模型列表与推理。
 
-- 包名：`opencode-dtmaas-auth`（第三方源码可用插件，非 `@magpie-community` 官方包；通过 npm 与 GitHub `magpie-plugin` topic 在 Magpie 插件市场「Unofficial」分组展示）
+- 包名：`opencode-dtmaas-auth`；显示名：**蚂蚁数科DTMaaS**（第三方源码可用插件，非 `@magpie-community` 官方包；通过 npm 与 GitHub `magpie-plugin` topic 在 Magpie 插件市场「Unofficial」分组展示）
 - 供应商 id：`dtmaas`，模型 id 形如 `dtmaas/qwen4-max`
 - 仓库：<https://github.com/Stonezz879zz/opencode-dtmaas-auth>
 - 统一推理端点：`https://maas-api.antdigital.com/v1`（OpenAI 兼容 Chat Completions）
@@ -16,7 +16,7 @@
 
 ## 安装
 
-从 npm / Magpie 插件市场安装（已发布 `0.1.0`）：
+从 npm / Magpie 插件市场安装（已发布 `0.1.1`）：
 
 ```powershell
 magpie plugin add opencode-dtmaas-auth
@@ -43,7 +43,7 @@ OpenCode（`opencode.json`）：
 }
 ```
 
-安装后在 Providers 页面添加「蚂蚁数科 DTMaaS」，或在终端执行下方登录命令。
+安装后在 Providers 页面添加「蚂蚁数科DTMaaS」，或在终端执行下方登录命令。
 
 ## 重要：浏览器会话 Cookie 与 API Key 的分工
 
@@ -72,7 +72,7 @@ DTMaaS 现有的两类接口使用不同凭证，插件不会混用：
 | 2 | **API Key + 浏览器登录（自动获取 Cookie）** | 仅 API Key | 自动拉起 | 输入的 `key` + `metadata.consoleCookie` + `tenantId` + 账号信息 | 控制台 Key 列表不可读、没有已启用 Key，或希望显式指定使用哪把 Key |
 | 3 | **DTMaaS API Key（仅模型与推理）** | API Key | 不拉起 | 仅 `key` | 无图形桌面 / 无浏览器 / 不需要额度显示 / 旧环境兜底 |
 
-在 Magpie Providers 页面添加「蚂蚁数科 DTMaaS」账号，或执行：
+在 Magpie Providers 页面添加「蚂蚁数科DTMaaS」账号，或执行：
 
 ```powershell
 magpie plugin login dtmaas
@@ -345,7 +345,7 @@ Chromium 启动参数包含 `--user-data-dir=<临时目录>`、`--remote-debuggi
   url: "",                  // 浏览器已由插件拉起，宿主不要重复打开
   opened: true,
   method: "auto",
-  instructions: "已拉起系统浏览器并打开蚂蚁数科 DTMaaS 控制台…",
+  instructions: "已拉起系统浏览器并打开蚂蚁数科DTMaaS 控制台…",
   async callback(_code, { signal } = {}) {
     // -> { type: "success", key, accountId: tenantId, metadata } 或 { type: "failed", error }
   }

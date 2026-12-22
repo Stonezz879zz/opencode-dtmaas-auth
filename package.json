@@ -1,13 +1,13 @@
 {
   "name": "opencode-dtmaas-auth",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": false,
   "type": "module",
   "main": "./opencode.mjs",
   "exports": {
     ".": "./opencode2.mjs"
   },
-  "description": "Ant Digital DTMaaS provider plugin for Magpie and OpenCode: system-browser login with automatic session cookie capture, live model catalog, remaining Credits and OpenAI-compatible gateway",
+  "description": "蚂蚁数科 DTMaaS 插件：浏览器登录自动获取会话 Cookie，实时模型目录、剩余 Credits 额度查询与 OpenAI 兼容网关",
   "keywords": [
     "opencode",
     "opencode-plugin",
@@ -53,8 +53,8 @@
     "node": ">=20"
   },
   "magpie": {
-    "name": "蚂蚁数科 DTMaaS",
-    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMyRDRGRkYiLz48cGF0aCBkPSJNMTQgNDdWMTdoOWw5IDEzIDktMTNoOXYzMGgtOFYzMEwzMiA0NCAyMiAzMHYxN3oiIGZpbGw9IiNmZmYiLz48L3N2Zz4=",
+    "name": "蚂蚁数科DTMaaS",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjgiIGhlaWdodD0iMTI4IiB2aWV3Qm94PSIwIDAgMTI4IDEyOCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzE4NDhGRiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNTIiIHN0b3AtY29sb3I9IiMxNjc3RkYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDBDMkQ5Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJtYXJrIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0ZGRkZGRiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNEOUY1RkYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSIxMjgiIGhlaWdodD0iMTI4IiByeD0iMzAiIGZpbGw9InVybCgjYmcpIi8+CiAgPGNpcmNsZSBjeD0iMTA4IiBjeT0iMTgiIHI9IjM2IiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIwLjEwIi8+CiAgPGNpcmNsZSBjeD0iMTQiIGN5PSIxMTYiIHI9IjMwIiBmaWxsPSIjMDBFMEZGIiBvcGFjaXR5PSIwLjE0Ii8+CiAgPGcgZmlsbD0idXJsKCNtYXJrKSI+CiAgICA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0yNCAzNGgxOWMxNyAwIDI5IDEzIDI5IDMwUzYwIDk0IDQzIDk0SDI0em0xNyAxNnYyOGgzYzggMCAxMy02IDEzLTE0cy01LTE0LTEzLTE0eiIvPgogICAgPHBhdGggZD0iTTc0IDM0aDM0djE2SDk2djQ0SDgwVjUwSDc0eiIvPgogIDwvZz4KICA8Y2lyY2xlIGN4PSIxMDQiIGN5PSIxMDAiIHI9IjciIGZpbGw9IiM3Q0Y3RDQiLz4KPC9zdmc+",
     "maxConcurrency": 4,
     "options": {
       "include_free_tag": true,
@@ -62,8 +62,8 @@
       "include_non_chat": false
     },
     "summary": {
-      "zh": "蚂蚁数科 DTMaaS 供应商：浏览器登录自动获取会话 Cookie、实时模型目录、剩余 Credits 额度查询与 OpenAI 兼容网关。",
-      "en": "Ant Digital DTMaaS provider: system-browser login with automatic session Cookie capture, live model catalog, remaining Credits and OpenAI-compatible gateway."
+      "zh": "蚂蚁数科 DTMaaS 插件：一键浏览器登录自动获取会话 Cookie，内置实时模型目录、剩余 Credits 额度与 OpenAI 兼容网关。",
+      "en": "Ant Digital DTMaaS plugin: system-browser login with automatic session Cookie capture, live model catalog, remaining Credits and OpenAI-compatible gateway."
     }
   }
 }

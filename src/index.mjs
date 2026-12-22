@@ -78,7 +78,7 @@ import {
 const MAX_SIGNIN_ERROR = 500;
 
 const BROWSER_LOGIN_INSTRUCTIONS =
-  "已拉起系统浏览器并打开蚂蚁数科 DTMaaS 控制台：请在浏览器窗口里完成登录并保持窗口打开，登录成功后插件会自动获取会话 Cookie 并关闭窗口。";
+  "已拉起系统浏览器并打开蚂蚁数科DTMaaS 控制台：请在浏览器窗口里完成登录并保持窗口打开，登录成功后插件会自动获取会话 Cookie 并关闭窗口。";
 
 const CANCELED_LOGIN_ERROR = "登录已取消，已关闭系统浏览器登录窗口。";
 

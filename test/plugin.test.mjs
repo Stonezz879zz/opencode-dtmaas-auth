@@ -88,6 +88,9 @@ test("package exports Magpie/OpenCode 1.x and 2.x entry points correctly", async
 test("package.json follows the community plugin layout and metadata limits", () => {
   const pkg = packageJson();
   assert.equal(pkg.name, "opencode-dtmaas-auth");
+  assert.equal(pkg.version, "0.1.1");
+  assert.match(pkg.description, /浏览器登录自动获取会话 Cookie/);
+  assert.match(pkg.magpie.summary.zh, /浏览器登录自动获取会话 Cookie/);
   assert.equal(pkg.type, "module");
   assert.equal(pkg.license, "SEE LICENSE IN LICENSE");
   assert.equal(pkg.main, "./opencode.mjs");
@@ -101,7 +104,7 @@ test("package.json follows the community plugin layout and metadata limits", () 
   assert.equal(pkg.repository.url, "https://github.com/Stonezz879zz/opencode-dtmaas-auth.git");
   assert.equal(pkg.homepage, "https://github.com/Stonezz879zz/opencode-dtmaas-auth#readme");
   assert.equal(pkg.publishConfig.registry, "https://registry.npmjs.org/");
-  assert.equal(pkg.magpie.name, "蚂蚁数科 DTMaaS");
+  assert.equal(pkg.magpie.name, "蚂蚁数科DTMaaS");
   assert.equal(pkg.magpie.maxConcurrency, 4);
   assert.equal(Buffer.byteLength(pkg.magpie.name, "utf8") <= 80, true);
   for (const language of ["zh", "en"]) {
@@ -124,7 +127,7 @@ test("config declares dtmaas with a dynamic model catalog and preserves user con
 
   const provider = cfg.provider[ID];
   assert.equal(ID, "dtmaas");
-  assert.equal(provider.name, "蚂蚁数科 DTMaaS");
+  assert.equal(provider.name, "蚂蚁数科DTMaaS");
   assert.equal(provider.npm, NPM);
   assert.equal(provider.npm, "@ai-sdk/openai-compatible");
   assert.equal(provider.api, API_BASE);
@@ -160,6 +163,7 @@ test("config accepts a custom https baseURL and rejects insecure non-loopback UR
 test("auth hook declares browser login methods and the key-only fallback", async () => {
   const plugin = await makePlugin();
   assert.equal(plugin.auth.provider, ID);
+  assert.equal(plugin.auth.icon, packageJson().magpie.icon);
   assert.equal(plugin.auth.maxConcurrency, 4);
   assert.equal(plugin.auth.keysUrl, "https://maas.antdigital.com/console/apiKey");
   assert.match(plugin.auth.icon, /^data:image\/svg\+xml;base64,/);

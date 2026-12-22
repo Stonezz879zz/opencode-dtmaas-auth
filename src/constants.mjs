@@ -1,7 +1,7 @@
 // Shared constants for the Ant Digital DTMaaS provider plugin.
 
 export const ID = "dtmaas";
-export const NAME = "蚂蚁数科 DTMaaS";
+export const NAME = "蚂蚁数科DTMaaS";
 export const BASE = "https://maas-api.antdigital.com/v1";
 export const CONSOLE_BASE = "https://maas.antdigital.com";
 export const NPM = "@ai-sdk/openai-compatible";
@@ -9,8 +9,27 @@ export const WEBSITE = "https://maas.antdigital.com/";
 export const KEYS_URL = "https://maas.antdigital.com/console/apiKey";
 export const CONSOLE_PLAN_PATH = "/console/token-plan";
 
-const ICON_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#2D4FFF"/><path d="M14 47V17h9l9 13 9-13h9v30h-8V30L32 44 22 30v17z" fill="#fff"/></svg>';
+const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1848FF"/>
+      <stop offset="0.52" stop-color="#1677FF"/>
+      <stop offset="1" stop-color="#00C2D9"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D9F5FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#bg)"/>
+  <circle cx="108" cy="18" r="36" fill="#FFFFFF" opacity="0.10"/>
+  <circle cx="14" cy="116" r="30" fill="#00E0FF" opacity="0.14"/>
+  <g fill="url(#mark)">
+    <path fill-rule="evenodd" d="M24 34h19c17 0 29 13 29 30S60 94 43 94H24zm17 16v28h3c8 0 13-6 13-14s-5-14-13-14z"/>
+    <path d="M74 34h34v16H96v44H80V50H74z"/>
+  </g>
+  <circle cx="104" cy="100" r="7" fill="#7CF7D4"/>
+</svg>`;
 export const ICON = `data:image/svg+xml;base64,${Buffer.from(ICON_SVG).toString("base64")}`;
 
 export const USER_AGENT = "magpie-dtmaas/0.1.0";

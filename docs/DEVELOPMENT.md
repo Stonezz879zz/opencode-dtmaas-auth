@@ -1,6 +1,6 @@
 # DTMaaS 插件开发说明
 
-本文记录蚂蚁数科 DTMaaS Magpie / OpenCode 供应商插件的开发流程分析、参考实现、系统浏览器登录机制、模块架构、接口定义、配置项、数据流、错误处理与发布清单。用户向文档见 [README.md](../README.md)。
+本文记录蚂蚁数科DTMaaS Magpie / OpenCode 供应商插件的开发流程分析、参考实现、系统浏览器登录机制、模块架构、接口定义、配置项、数据流、错误处理与发布清单。用户向文档见 [README.md](../README.md)。
 
 ---
 
@@ -282,7 +282,7 @@ DtmaasPlugin(input?: {
   url: "",
   opened: true,
   method: "auto",
-  instructions: "已拉起系统浏览器并打开蚂蚁数科 DTMaaS 控制台…",
+  instructions: "已拉起系统浏览器并打开蚂蚁数科DTMaaS 控制台…",
   async callback(_code, { signal: callbackSignal } = {}) {
     // success: { type: "success", key, accountId: tenantId, metadata }
     // failure: { type: "failed", error: "≤500 字符，已脱敏" }
@@ -525,10 +525,10 @@ $env:DTMAAS_BROWSER_TEST="1"; npm run test:browser
 1. `magpie plugin add <本地目录>` 成功，`provides: ["dtmaas"]`。
 2. `magpie plugin options <目录>` 显示三个开关及默认值。
 3. 用 `magpie plugin options <目录> '{"base_url":"http://127.0.0.1:<port>/v1","console_base_url":"http://127.0.0.1:<port>","browser_login_timeout_ms":60000}'` 配置模拟控制台。
-4. `printf '1\n' | magpie plugin login dtmaas`：显示三种登录方式；选择「1. 浏览器登录（自动获取 Cookie 与 API Key）」后，插件在真实 Magpie 宿主内拉起真实 Chrome；CLI 打印 instructions 后输出 `✓ signed in to 蚂蚁数科 DTMaaS · its models are dtmaas/<model>`；登录窗口自动关闭。
+4. `printf '1\n' | magpie plugin login dtmaas`：显示三种登录方式；选择「1. 浏览器登录（自动获取 Cookie 与 API Key）」后，插件在真实 Magpie 宿主内拉起真实 Chrome；CLI 打印 instructions 后输出 `✓ signed in to 蚂蚁数科DTMaaS · its models are dtmaas/<model>`；登录窗口自动关闭。
 5. 模拟控制台日志确认：`GET /console/apiKey` → `GET /onexapi/common/spi/userInfo`（带捕获 Cookie）→ `GET /api/v1/tenants/t-browser/credit/plan/overview` → `GET /api/v1/user-tokens/t-browser?tokenType=BY_CREDIT` → `GET /v1/models?limit=100`（Bearer 自动发现 Key）；`plugin-auth.json` 保存 `type:"api"`、自动 Key、`metadata.{tenantId,consoleCookie,email,loginMethod:"browser",apiKeyId,apiKeyName,apiKeyType}`。
 6. `magpie quota dtmaas --json`：`Credits` 主窗口 `balance: 876.5432`、`balanceText: "876.54"`、`display` 正常，套餐/月度 `aside` 窗口存在。
-7. `magpie provider models dtmaas`：`✓ 1 models from 蚂蚁数科 DTMaaS · 1 new model`，显示 `dtmaas/demo-chat Demo Chat`；`magpie provider test dtmaas demo-chat` 返回 `✓ chat`。
+7. `magpie provider models dtmaas`：`✓ 1 models from 蚂蚁数科DTMaaS · 1 new model`，显示 `dtmaas/demo-chat Demo Chat`；`magpie provider test dtmaas demo-chat` 返回 `✓ chat`。
 8. 仅 Key 方式的旧行为（无 Cookie）仍由单元/沙箱前一轮验证：`magpie quota` 返回浏览器登录指引；错误矩阵由测试覆盖。
 
 整个验证脚本与模拟服务器仅位于临时目录，不进入插件包。
@@ -546,7 +546,7 @@ Magpie 的插件分发分为官方注册表与第三方插件：
 
 - [x] `npm run check` 通过；`DTMAAS_BROWSER_TEST=1 npm run test:browser` 在有 Chromium 的开发机通过。
 - [x] `opencode2.mjs` 与 `magpie-community/plugins` 的 `scripts/opencode2.mjs` 字节一致；`main` 只导出函数；`index.mjs` 的 helper 均在 `_internal`。
-- [x] `package.json`：`name: "opencode-dtmaas-auth"`、`version: "0.1.0"`、`license: "SEE LICENSE IN LICENSE"`（项目采用 MITNC-1.0，自定义 SPDX `LicenseRef-MITNC-1.0`；上游 `opencode2.mjs` 保留 MIT 许可）、`publishConfig.registry: "https://registry.npmjs.org/"`、`repository/homepage/bugs` 指向 <https://github.com/Stonezz879zz/opencode-dtmaas-auth>；`main`/`exports["."]`/`files` 包含 `opencode2.mjs`、`src/`、`docs/`、`README.md`、`LICENSE`；`magpie.summary` 每语言 ≤300 字节（当前 zh 149 字节、en 157 字节），`name` ≤80 字节，`icon` ≤1 MB。
+- [x] `package.json`：`name: "opencode-dtmaas-auth"`、`version: "0.1.1"`、`license: "SEE LICENSE IN LICENSE"`（项目采用 MITNC-1.0，自定义 SPDX `LicenseRef-MITNC-1.0`；上游 `opencode2.mjs` 保留 MIT 许可）、`publishConfig.registry: "https://registry.npmjs.org/"`、`repository/homepage/bugs` 指向 <https://github.com/Stonezz879zz/opencode-dtmaas-auth>；`main`/`exports["."]`/`files` 包含 `opencode2.mjs`、`src/`、`docs/`、`README.md`、`LICENSE`；`magpie.summary` 每语言 ≤300 字节（当前 zh 152 字节、en 155 字节），`name` ≤80 字节，`icon` ≤1 MB。
 - [x] README 明确：安装命令、三种登录方式、浏览器登录触发时机/成功失败判定/Cookie 获取路径（CDP、HttpOnly、临时 profile）/持久化（`plugin-auth.json`）/过期重新拉起逻辑、自动 Key 发现的内部接口依赖与降级方式、系统浏览器与 Node ≥22/Bun 要求。
 - [x] 在插件根目录初始化 Git 仓库并提交完整源码（入口文件已提交，不依赖构建）。
 - [x] 使用 `gh repo create Stonezz879zz/opencode-dtmaas-auth --public --source . --remote origin --push` 创建并推送公开仓库。
