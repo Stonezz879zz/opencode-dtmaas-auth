@@ -89,7 +89,7 @@ test("package.json follows the community plugin layout and metadata limits", () 
   const pkg = packageJson();
   assert.equal(pkg.name, "opencode-dtmaas-auth");
   assert.equal(pkg.type, "module");
-  assert.equal(pkg.license, "MIT");
+  assert.equal(pkg.license, "SEE LICENSE IN LICENSE");
   assert.equal(pkg.main, "./opencode.mjs");
   assert.equal(pkg.exports["."], "./opencode2.mjs");
   for (const required of ["index.mjs", "opencode.mjs", "opencode2.mjs", "src/", "docs/", "README.md", "LICENSE"]) {

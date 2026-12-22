@@ -546,7 +546,7 @@ Magpie 的插件分发分为官方注册表与第三方插件：
 
 - [x] `npm run check` 通过；`DTMAAS_BROWSER_TEST=1 npm run test:browser` 在有 Chromium 的开发机通过。
 - [x] `opencode2.mjs` 与 `magpie-community/plugins` 的 `scripts/opencode2.mjs` 字节一致；`main` 只导出函数；`index.mjs` 的 helper 均在 `_internal`。
-- [x] `package.json`：`name: "opencode-dtmaas-auth"`、`version: "0.1.0"`、`publishConfig.registry: "https://registry.npmjs.org/"`、`repository/homepage/bugs` 指向 <https://github.com/Stonezz879zz/opencode-dtmaas-auth>；`main`/`exports["."]`/`files` 包含 `opencode2.mjs`、`src/`、`docs/`、`README.md`、`LICENSE`；`magpie.summary` 每语言 ≤300 字节（当前 zh 149 字节、en 157 字节），`name` ≤80 字节，`icon` ≤1 MB。
+- [x] `package.json`：`name: "opencode-dtmaas-auth"`、`version: "0.1.0"`、`license: "SEE LICENSE IN LICENSE"`（项目采用 MITNC-1.0，自定义 SPDX `LicenseRef-MITNC-1.0`；上游 `opencode2.mjs` 保留 MIT 许可）、`publishConfig.registry: "https://registry.npmjs.org/"`、`repository/homepage/bugs` 指向 <https://github.com/Stonezz879zz/opencode-dtmaas-auth>；`main`/`exports["."]`/`files` 包含 `opencode2.mjs`、`src/`、`docs/`、`README.md`、`LICENSE`；`magpie.summary` 每语言 ≤300 字节（当前 zh 149 字节、en 157 字节），`name` ≤80 字节，`icon` ≤1 MB。
 - [x] README 明确：安装命令、三种登录方式、浏览器登录触发时机/成功失败判定/Cookie 获取路径（CDP、HttpOnly、临时 profile）/持久化（`plugin-auth.json`）/过期重新拉起逻辑、自动 Key 发现的内部接口依赖与降级方式、系统浏览器与 Node ≥22/Bun 要求。
 - [x] 在插件根目录初始化 Git 仓库并提交完整源码（入口文件已提交，不依赖构建）。
 - [x] 使用 `gh repo create Stonezz879zz/opencode-dtmaas-auth --public --source . --remote origin --push` 创建并推送公开仓库。

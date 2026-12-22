@@ -1,8 +1,10 @@
 # 蚂蚁数科 DTMaaS for Magpie / OpenCode
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
 把蚂蚁数科 **DTMaaS**（[maas.antdigital.com](https://maas.antdigital.com)）接入 Magpie（以及 OpenCode）的供应商插件：点击登录后由插件**拉起系统 Chromium 浏览器**打开 DTMaaS 控制台，用户在浏览器里完成登录，插件自动捕获并持久化该会话的 Cookie（含 HttpOnly），用于后续额度/账号请求的认证；同时可自动读取并验证控制台已有的 API Key 用于模型列表与推理。
 
-- 包名：`opencode-dtmaas-auth`（第三方开源插件，非 `@magpie-community` 官方包；通过 npm 与 GitHub `magpie-plugin` topic 在 Magpie 插件市场「Unofficial」分组展示）
+- 包名：`opencode-dtmaas-auth`（第三方源码可用插件，非 `@magpie-community` 官方包；通过 npm 与 GitHub `magpie-plugin` topic 在 Magpie 插件市场「Unofficial」分组展示）
 - 供应商 id：`dtmaas`，模型 id 形如 `dtmaas/qwen4-max`
 - 仓库：<https://github.com/Stonezz879zz/opencode-dtmaas-auth>
 - 统一推理端点：`https://maas-api.antdigital.com/v1`（OpenAI 兼容 Chat Completions）
@@ -448,6 +450,16 @@ $env:DTMAAS_BROWSER_TEST="1"; npm run test:browser
   - `magpie provider models dtmaas` 刷新后显示 `dtmaas/demo-chat Demo Chat`；`magpie provider test dtmaas demo-chat` 返回 `✓ chat`。
   - `plugin-auth.json` 中保存了 `type: "api"`、自动发现的 Key、`metadata.consoleCookie`、`tenantId`、`email`、`loginMethod: "browser"`、`apiKeyId/Name/Type`。
   - 旧版仅 Key 登录在 `magpie quota` 中返回浏览器登录指引；网关 401/403/429 分类与流式透传由单元及集成测试覆盖。
+
+## 许可
+
+本项目采用 **MIT + NO CLAUDE License (MITNC-1.0)**（自定义 SPDX 标识 `LicenseRef-MITNC-1.0`；属于 source-available，非 OSI 开源许可）：
+
+- 保留 MIT 式的使用、复制、修改、合并、发布、分发、再许可与商业售卖权利；
+- 明确排除 **Anthropic, PBC** 及其关联方、代表其行事的个人/承包商，以及其拥有或控制的爬虫、训练/后训练/RL/蒸馏/评估流程、产品和内部研究模型（包括 Claude、Claude Code、ClaudeBot、Claude-Web、Claude-User、Claude-SearchBot、anthropic-ai 等），不授予其任何权利，并保留文本与数据挖掘权利；
+- 完整条款见 [LICENSE](./LICENSE)（官方 MITNC-1.0 文本来自 [the-shop/mitnc](https://github.com/the-shop/mitnc)，版权人 `Stonezz879zz`）；
+- `package.json` 使用 npm 推荐的 `"license": "SEE LICENSE IN LICENSE"`；
+- `opencode2.mjs` 为 `magpie-community/plugins` 的 OpenCode 2.x 兼容桥接代码，该文件保留上游 MIT 许可与版权（`magpie-community`）；MITNC-1.0 适用于本项目其余原创代码与文档。
 
 ## 已知限制
 
