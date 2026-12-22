@@ -1,26 +1,47 @@
 {
-  "name": "opencode-dtmaas-auth",
-  "version": "0.1.1",
+  "name": "opencode-llm-providers",
+  "version": "0.4.0",
   "private": false,
   "type": "module",
   "main": "./opencode.mjs",
   "exports": {
     ".": "./opencode2.mjs"
   },
-  "description": "蚂蚁数科 DTMaaS 插件：浏览器登录自动获取会话 Cookie，实时模型目录、剩余 Credits 额度查询与 OpenAI 兼容网关",
+  "description": "大模型插件提供商：一个 Magpie / OpenCode 插件接入蚂蚁数科 DTMaaS、腾讯云 TokenHub、智谱开放平台/清言、阿里云百炼，支持浏览器/API Key 登录、实时模型目录、Credits/积分/Token 额度与账户余额、每日签到、OpenAI 兼容网关，可继续扩展新厂商",
   "keywords": [
     "opencode",
     "opencode-plugin",
     "magpie",
     "magpie-plugin",
+    "multi-vendor",
     "dtmaas",
     "antdigital",
     "蚂蚁数科",
+    "tokenhub",
+    "tencentcloud",
+    "腾讯云",
     "maas",
     "provider",
     "credits",
     "browser-login",
-    "cookie"
+    "cookie",
+    "oauth",
+    "tc3",
+    "zhipu",
+    "zhipuai",
+    "qingyan",
+    "清言",
+    "chatglm",
+    "bigmodel",
+    "glm",
+    "agent",
+    "bailian",
+    "aliyun",
+    "dashscope",
+    "qwen",
+    "百炼",
+    "阿里云",
+    "llm"
   ],
   "license": "SEE LICENSE IN LICENSE",
   "author": "Stonezz879zz",
@@ -45,25 +66,34 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test test/plugin.test.mjs test/browser.test.mjs test/browser-real.test.mjs test/console.test.mjs test/models.test.mjs test/quota.test.mjs test/gateway.test.mjs test/integration.test.mjs",
-    "test:browser": "node --test test/browser-real.test.mjs",
-    "check": "node --check index.mjs && node --check opencode.mjs && node --check opencode2.mjs && node --check src/index.mjs && node --check src/browser.mjs && node --check src/console.mjs && node --test test/plugin.test.mjs test/browser.test.mjs test/browser-real.test.mjs test/console.test.mjs test/models.test.mjs test/quota.test.mjs test/gateway.test.mjs test/integration.test.mjs"
+    "test": "node --test test/dtmaas/plugin.test.mjs test/dtmaas/browser.test.mjs test/dtmaas/browser-real.test.mjs test/dtmaas/console.test.mjs test/dtmaas/models.test.mjs test/dtmaas/quota.test.mjs test/dtmaas/gateway.test.mjs test/dtmaas/integration.test.mjs test/tokenhub/plugin.test.mjs test/tokenhub/oauth.test.mjs test/tokenhub/cloud.test.mjs test/tokenhub/models.test.mjs test/tokenhub/quota.test.mjs test/tokenhub/gateway.test.mjs test/tokenhub/integration.test.mjs test/zhipu/zhipu.test.mjs test/zhipu/qingyan-core.test.mjs test/zhipu/qingyan-agent.test.mjs test/zhipu/qingyan-gateway.test.mjs test/zhipu/qingyan-auth.test.mjs test/zhipu/integration.test.mjs test/bailian/plugin.test.mjs test/bailian/models.test.mjs test/bailian/quota.test.mjs test/bailian/gateway.test.mjs test/bailian/integration.test.mjs",
+    "test:dtmaas": "node --test test/dtmaas/plugin.test.mjs test/dtmaas/browser.test.mjs test/dtmaas/browser-real.test.mjs test/dtmaas/console.test.mjs test/dtmaas/models.test.mjs test/dtmaas/quota.test.mjs test/dtmaas/gateway.test.mjs test/dtmaas/integration.test.mjs",
+    "test:tokenhub": "node --test test/tokenhub/plugin.test.mjs test/tokenhub/oauth.test.mjs test/tokenhub/cloud.test.mjs test/tokenhub/models.test.mjs test/tokenhub/quota.test.mjs test/tokenhub/gateway.test.mjs test/tokenhub/integration.test.mjs",
+    "test:zhipu": "node --test test/zhipu/zhipu.test.mjs test/zhipu/qingyan-core.test.mjs test/zhipu/qingyan-agent.test.mjs test/zhipu/qingyan-gateway.test.mjs test/zhipu/qingyan-auth.test.mjs test/zhipu/integration.test.mjs",
+    "test:bailian": "node --test test/bailian/plugin.test.mjs test/bailian/models.test.mjs test/bailian/quota.test.mjs test/bailian/gateway.test.mjs test/bailian/integration.test.mjs",
+    "test:browser": "node --test test/dtmaas/browser-real.test.mjs",
+    "check": "node --check index.mjs && node --check opencode.mjs && node --check opencode2.mjs && node --check src/shared/util.mjs && node --check src/shared/url.mjs && node --check src/shared/options.mjs && node --check src/shared/gateway.mjs && node --check src/shared/tencent/tc3.mjs && node --check src/shared/tencent/oauth.mjs && node --check src/vendors/dtmaas/index.mjs && node --check src/vendors/tokenhub/index.mjs && node --check src/vendors/tokenhub/cloud.mjs && node --check src/vendors/tokenhub/models.mjs && node --check src/vendors/tokenhub/quota.mjs && node --check src/vendors/tokenhub/gateway.mjs && node --check src/vendors/zhipu/index.mjs && node --check src/vendors/zhipu/common.mjs && node --check src/vendors/zhipu/zhipu/plugin.mjs && node --check src/vendors/zhipu/zhipu/models.mjs && node --check src/vendors/zhipu/zhipu/gateway.mjs && node --check src/vendors/zhipu/zhipu/quota.mjs && node --check src/vendors/zhipu/qingyan/plugin.mjs && node --check src/vendors/zhipu/qingyan/chat.mjs && node --check src/vendors/zhipu/qingyan/auth.mjs && node --check src/vendors/zhipu/qingyan/stream.mjs && node --check src/vendors/zhipu/qingyan/prompt.mjs && node --check src/vendors/zhipu/qingyan/models.mjs && node --check src/vendors/bailian/constants.mjs && node --check src/vendors/bailian/auth.mjs && node --check src/vendors/bailian/config.mjs && node --check src/vendors/bailian/http.mjs && node --check src/vendors/bailian/catalog.mjs && node --check src/vendors/bailian/models.mjs && node --check src/vendors/bailian/aliyun.mjs && node --check src/vendors/bailian/quota.mjs && node --check src/vendors/bailian/gateway.mjs && node --check src/vendors/bailian/index.mjs && node --test test/dtmaas/plugin.test.mjs test/dtmaas/browser.test.mjs test/dtmaas/browser-real.test.mjs test/dtmaas/console.test.mjs test/dtmaas/models.test.mjs test/dtmaas/quota.test.mjs test/dtmaas/gateway.test.mjs test/dtmaas/integration.test.mjs test/tokenhub/plugin.test.mjs test/tokenhub/oauth.test.mjs test/tokenhub/cloud.test.mjs test/tokenhub/models.test.mjs test/tokenhub/quota.test.mjs test/tokenhub/gateway.test.mjs test/tokenhub/integration.test.mjs test/zhipu/zhipu.test.mjs test/zhipu/qingyan-core.test.mjs test/zhipu/qingyan-agent.test.mjs test/zhipu/qingyan-gateway.test.mjs test/zhipu/qingyan-auth.test.mjs test/zhipu/integration.test.mjs test/bailian/plugin.test.mjs test/bailian/models.test.mjs test/bailian/quota.test.mjs test/bailian/gateway.test.mjs test/bailian/integration.test.mjs"
   },
   "engines": {
     "node": ">=20"
   },
   "magpie": {
-    "name": "蚂蚁数科DTMaaS",
-    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjgiIGhlaWdodD0iMTI4IiB2aWV3Qm94PSIwIDAgMTI4IDEyOCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzE4NDhGRiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNTIiIHN0b3AtY29sb3I9IiMxNjc3RkYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDBDMkQ5Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJtYXJrIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0ZGRkZGRiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNEOUY1RkYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSIxMjgiIGhlaWdodD0iMTI4IiByeD0iMzAiIGZpbGw9InVybCgjYmcpIi8+CiAgPGNpcmNsZSBjeD0iMTA4IiBjeT0iMTgiIHI9IjM2IiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIwLjEwIi8+CiAgPGNpcmNsZSBjeD0iMTQiIGN5PSIxMTYiIHI9IjMwIiBmaWxsPSIjMDBFMEZGIiBvcGFjaXR5PSIwLjE0Ii8+CiAgPGcgZmlsbD0idXJsKCNtYXJrKSI+CiAgICA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0yNCAzNGgxOWMxNyAwIDI5IDEzIDI5IDMwUzYwIDk0IDQzIDk0SDI0em0xNyAxNnYyOGgzYzggMCAxMy02IDEzLTE0cy01LTE0LTEzLTE0eiIvPgogICAgPHBhdGggZD0iTTc0IDM0aDM0djE2SDk2djQ0SDgwVjUwSDc0eiIvPgogIDwvZz4KICA8Y2lyY2xlIGN4PSIxMDQiIGN5PSIxMDAiIHI9IjciIGZpbGw9IiM3Q0Y3RDQiLz4KPC9zdmc+",
+    "name": "大模型插件提供商",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjgiIGhlaWdodD0iMTI4IiB2aWV3Qm94PSIwIDAgMTI4IDEyOCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzMxMkU4MSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNSIgc3RvcC1jb2xvcj0iIzRGNDZFNSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwNkI2RDQiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSIxMjgiIGhlaWdodD0iMTI4IiByeD0iMjgiIGZpbGw9InVybCgjYmcpIi8+CiAgPGNpcmNsZSBjeD0iMTA4IiBjeT0iMTgiIHI9IjM2IiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIwLjEwIi8+CiAgPGNpcmNsZSBjeD0iMTQiIGN5PSIxMTYiIHI9IjMwIiBmaWxsPSIjN0NGN0Q0IiBvcGFjaXR5PSIwLjE2Ii8+CiAgPGcgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utb3BhY2l0eT0iMC41NSIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPHBhdGggZD0iTTY0IDY0IDMyIDM2TTY0IDY0IDk2IDM2TTY0IDY0IDMyIDkyTTY0IDY0IDk2IDkyIi8+CiAgPC9nPgogIDxnIGZpbGw9IiNGRkZGRkYiPgogICAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzNiIgcj0iOCIvPgogICAgPGNpcmNsZSBjeD0iOTYiIGN5PSIzNiIgcj0iOCIvPgogICAgPGNpcmNsZSBjeD0iMzIiIGN5PSI5MiIgcj0iOCIvPgogICAgPGNpcmNsZSBjeD0iOTYiIGN5PSI5MiIgcj0iOCIvPgogICAgPGNpcmNsZSBjeD0iNjQiIGN5PSI2NCIgcj0iMTUiLz4KICA8L2c+CiAgPGNpcmNsZSBjeD0iNjQiIGN5PSI2NCIgcj0iNyIgZmlsbD0iIzIyRDNFRSIvPgogIDxjaXJjbGUgY3g9IjEwNCIgY3k9IjEwMCIgcj0iNiIgZmlsbD0iIzdDRjdENCIvPgo8L3N2Zz4=",
     "maxConcurrency": 4,
     "options": {
       "include_free_tag": true,
       "use_public_catalog": true,
-      "include_non_chat": false
+      "include_non_chat": false,
+      "use_control_plane_models": true,
+      "show_usage_stats": true,
+      "include_pre_offline": true,
+      "use_live_models": true,
+      "auto_delete_conversations": true
     },
     "summary": {
-      "zh": "蚂蚁数科 DTMaaS 插件：一键浏览器登录自动获取会话 Cookie，内置实时模型目录、剩余 Credits 额度与 OpenAI 兼容网关。",
-      "en": "Ant Digital DTMaaS plugin: system-browser login with automatic session Cookie capture, live model catalog, remaining Credits and OpenAI-compatible gateway."
+      "zh": "大模型插件提供商：一个 Magpie / OpenCode 插件接入蚂蚁数科 DTMaaS、腾讯云 TokenHub、智谱开放平台/清言、阿里云百炼；支持浏览器/API Key 登录、实时模型、额度/积分/余额、每日签到与 OpenAI 兼容网关，可继续扩展新厂商。",
+      "en": "LLM Provider Plugin: one Magpie / OpenCode plugin for Ant Digital DTMaaS, Tencent Cloud TokenHub, Zhipu Open Platform/Qingyan and Alibaba Cloud Bailian; browser/API-key login, live models, quotas/credits/balance, daily check-in and OpenAI-compatible gateway, built to add more vendors."
     }
   }
 }
