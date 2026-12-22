@@ -551,8 +551,8 @@ Magpie 的插件分发分为官方注册表与第三方插件：
 - [x] 在插件根目录初始化 Git 仓库并提交完整源码（入口文件已提交，不依赖构建）。
 - [x] 使用 `gh repo create Stonezz879zz/opencode-dtmaas-auth --public --source . --remote origin --push` 创建并推送公开仓库。
 - [x] 添加 GitHub topic `magpie-plugin`（以及 `opencode`、`opencode-plugin`、`magpie`），供 Magpie Discover 的 Unofficial 索引发现。
-- [ ] 使用 npm 官方账号登录后发布：`npm publish`（`publishConfig` 已固定到 `https://registry.npmjs.org/`；当前本机默认 registry 是 `registry.npmmirror.com` 只读镜像，不能用于发布）。
-- [ ] 发布后确认 `npm view opencode-dtmaas-auth version`、<https://www.npmjs.com/package/opencode-dtmaas-auth>、<https://github.com/Stonezz879zz/opencode-dtmaas-auth> 与 `https://usemagpie.ai/p/opencode-dtmaas-auth` 可访问，并在 Magpie Plugins 页搜索 `dtmaas` / `opencode-dtmaas-auth`。
+- [x] 使用 npm 官方账号与 Granular Token（stage-only）执行 `npm stage publish` 上传 `opencode-dtmaas-auth@0.1.0`（stage id `dd6a1226-7d1f-4ccd-aab3-53554896c534`）；在 npmjs.com Staged Packages 完成 2FA 批准后，registry `dist-tags.latest` 已为 `0.1.0`。
+- [x] 发布后核验：`npm view opencode-dtmaas-auth version` 返回 `0.1.0`；<https://usemagpie.ai/p/opencode-dtmaas-auth> 与 <https://usemagpie.ai/p/github/Stonezz879zz/opencode-dtmaas-auth> 返回 HTTP 200；全新 Magpie 沙箱中 `magpie plugin add opencode-dtmaas-auth` 安装成功并识别 `provides: ["dtmaas"]`；`magpie plugin add github:Stonezz879zz/opencode-dtmaas-auth` 同样安装成功。
 - [ ] 每次发布新版本：更新 `version` → `npm run check` → 提交并推送 GitHub → `npm publish`；GitHub topic 保持 `magpie-plugin`。
 
 发布说明需注明：浏览器登录依赖本机 Chromium 与 CDP；自动 Key 发现依赖控制台 `user-tokens` 接口；Cookie 过期需重新登录；本包为第三方非官方插件。

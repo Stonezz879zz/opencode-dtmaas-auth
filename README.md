@@ -16,7 +16,7 @@
 
 ## 安装
 
-从 npm / Magpie 插件市场安装（发布后）：
+从 npm / Magpie 插件市场安装（已发布 `0.1.0`）：
 
 ```powershell
 magpie plugin add opencode-dtmaas-auth
