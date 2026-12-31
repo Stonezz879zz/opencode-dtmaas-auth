@@ -48,7 +48,7 @@ export function classifySignIn(status, payload, text = "") {
   return "";
 }
 
-export async function gatewayFetch(input, init = {}, { getAuth, readOptions, fetchImpl } = {}) {
+export async function gatewayFetch(input, init = {}, { getAuth, readOptions, fetchImpl, refreshApiKey } = {}) {
   let parsed;
   try {
     parsed = await readSharedRequest(input, init);
@@ -56,9 +56,12 @@ export async function gatewayFetch(input, init = {}, { getAuth, readOptions, fet
     return jsonError(400, `无法读取端砚请求：${sanitizeMessage(error?.message ?? error)}`, { type: "invalid_request_error", code: "invalid_request" });
   }
   const current = await getAuth().catch(() => null);
-  const apiKey = apiKeyOf(current);
+  let apiKey = apiKeyOf(current);
+  if (!apiKey && typeof refreshApiKey === "function") {
+    apiKey = await refreshApiKey(false).catch(() => "");
+  }
   if (!apiKey) {
-    return jsonError(401, "端砚账号未配置 TokenPlan API Key，请重新登录或补充 API Key。", { type: "authentication_error", code: "invalid_api_key", signIn: "kept" });
+    return jsonError(401, "端砚账号缺少 TokenPlan API Key（模型接口只认 sk-… Key，控制台 Cookie 不能直接调用）。请重新登录，浏览器登录会自动创建一把 Magpie 专用 Key；或在控制台「科研模型 → API Key」创建后用「仅 API Key」方式登录。", { type: "authentication_error", code: "invalid_api_key", signIn: "kept" });
   }
   const options = readOptions();
   let baseURL;
@@ -83,6 +86,21 @@ export async function gatewayFetch(input, init = {}, { getAuth, readOptions, fet
     return jsonError(502, `无法连接端砚上游：${sanitizeMessage(error?.message ?? error, [apiKey])}`, { type: "api_error", code: "upstream_unreachable" });
   }
   if (response.ok) return response;
+  // Key 被撤销/失效时用控制台 Cookie 轮换一把新 Key 重试一次，避免被当成「登录过期」。
+  if (response.status === 401 && typeof refreshApiKey === "function") {
+    const renewed = await refreshApiKey(true).catch(() => "");
+    if (renewed && renewed !== apiKey) {
+      try {
+        const retryHeaders = new Headers(headers);
+        retryHeaders.set("authorization", `Bearer ${renewed}`);
+        const retry = await fetchImpl(targetURL, { method: parsed.method, headers: retryHeaders, ...(body !== undefined ? { body } : {}), signal, redirect: "error" });
+        if (retry.ok) return retry;
+        response = retry;
+      } catch {
+        /* 重试失败时沿用首次响应 */
+      }
+    }
+  }
   const { text, json } = await readJsonSafe(response);
   const outHeaders = new Headers(response.headers);
   outHeaders.delete("content-encoding");

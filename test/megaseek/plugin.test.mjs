@@ -46,7 +46,7 @@ test("one package exports all six provider plugin functions", () => {
   assert.equal(RootMegaseekPlugin, MegaseekPlugin);
   assert.equal(rootMegaseek, _megaseek);
   assert.equal(RootDefault, DtmaasPlugin);
-  assert.deepEqual(Object.keys(opencode).sort(), ["AutoClawCnPlugin","AutoClawPlugin","BailianPlugin","CodeartsPlugin","DevecoPlugin","DtmaasPlugin","FreecodePlugin","InkstonePlugin","MegaseekPlugin","MiniMaxCodeGlobalPlugin","MiniMaxCodePlugin","PhanthycodePlugin","QiniuPlugin","QwenworkIntlPlugin","QwenworkPlugin","RaccoonPlugin","ScnetPlugin","SenseNovaPlugin","SybilPlugin","TokenhubPlugin","TraeCnPlugin","TraeGlobalPlugin","WorkBuddyAIPlugin","WorkBuddyPlugin","WpsLingxiPlugin","ZenFreePlugin","ZhipuPlugin","ZhipuQingyanPlugin"]);
+  assert.deepEqual(Object.keys(opencode).sort(), ["AutoClawCnPlugin","AutoClawPlugin","BailianPlugin","BosagentPlugin","CodeartsPlugin","DevecoPlugin","DtmaasPlugin","FreecodePlugin","InkstonePlugin","MegaseekPlugin","MiniMaxCodeGlobalPlugin","MiniMaxCodePlugin","PhanthycodePlugin","QiniuPlugin","QwenworkIntlPlugin","QwenworkPlugin","RaccoonPlugin","ScnetPlugin","SenseNovaPlugin","SybilPlugin","TokenhubPlugin","TraeCnPlugin","TraeGlobalPlugin","WorkBuddyAIPlugin","WorkBuddyPlugin","WpsLingxiPlugin","ZenFreePlugin","ZhipuPlugin","ZhipuQingyanPlugin"]);
   assert.equal("default" in opencode, false);
   assert.equal(typeof opencode2, "object");
   assert.equal(typeof opencode2.setup, "function");
@@ -55,7 +55,7 @@ test("one package exports all six provider plugin functions", () => {
 
 test("MegaSeek metadata and default options are wired into package.json", () => {
   const pkg = packageJson();
-  assert.equal(pkg.version, "0.10.2");
+  assert.equal(pkg.version, "0.10.3");
   assert.match(pkg.description, /MegaSeek/);
   assert.match(pkg.magpie.summary.zh, /MegaSeek/);
   assert.match(pkg.magpie.summary.en, /MegaSeek/);

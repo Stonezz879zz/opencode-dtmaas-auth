@@ -5,7 +5,7 @@ import * as opencode from "../../opencode.mjs";
 import * as api from "../../src/vendors/qwenwork/index.mjs";
 import { CN, INTL, REFRESH_CN, REFRESH_INTL, makeAuth, startFakeGateway } from "./helpers.mjs";
 
-const PLUGIN_FUNCTIONS = ["AutoClawCnPlugin","AutoClawPlugin","BailianPlugin","CodeartsPlugin","DevecoPlugin","DtmaasPlugin","FreecodePlugin","InkstonePlugin","MegaseekPlugin","MiniMaxCodeGlobalPlugin","MiniMaxCodePlugin","PhanthycodePlugin","QiniuPlugin","QwenworkIntlPlugin","QwenworkPlugin","RaccoonPlugin","ScnetPlugin","SenseNovaPlugin","SybilPlugin","TokenhubPlugin","TraeCnPlugin","TraeGlobalPlugin","WorkBuddyAIPlugin","WorkBuddyPlugin","WpsLingxiPlugin","ZenFreePlugin","ZhipuPlugin","ZhipuQingyanPlugin"];
+const PLUGIN_FUNCTIONS = ["AutoClawCnPlugin","AutoClawPlugin","BailianPlugin","BosagentPlugin","CodeartsPlugin","DevecoPlugin","DtmaasPlugin","FreecodePlugin","InkstonePlugin","MegaseekPlugin","MiniMaxCodeGlobalPlugin","MiniMaxCodePlugin","PhanthycodePlugin","QiniuPlugin","QwenworkIntlPlugin","QwenworkPlugin","RaccoonPlugin","ScnetPlugin","SenseNovaPlugin","SybilPlugin","TokenhubPlugin","TraeCnPlugin","TraeGlobalPlugin","WorkBuddyAIPlugin","WorkBuddyPlugin","WpsLingxiPlugin","ZenFreePlugin","ZhipuPlugin","ZhipuQingyanPlugin"];
 
 const PROVIDERS = ["dtmaas","tokenhub","zhipuai","zhipu-qingyan","bailian","megaseek","sybil","qwenwork","qwenwork-intl","sensenova","freecode","scnet","wps-lingxi","trae-cn","trae-global","opencode-zen-free","qiniu","minimax-code","minimax-code-global","inkstone","raccoon","autoclaw","autoclaw-cn","workbuddy","workbuddy-ai","deveco","phanthycode","codearts"];
 

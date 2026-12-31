@@ -1,13 +1,13 @@
 {
   "name": "opencode-llm-providers",
-  "version": "0.10.2",
+  "version": "0.10.3",
   "private": false,
   "type": "module",
   "main": "./opencode.mjs",
   "exports": {
     ".": "./opencode2.mjs"
   },
-  "description": "大模型插件提供商：一个 Magpie / OpenCode 插件接入 28 个厂商 provider（DTMaaS、TokenHub、智谱/清言、阿里云百炼、MegaSeek、Sybil、QwenWork 国内/国际、SenseNova、FreeCode、SCNet、WPS 灵犀、Trae CN/Global、OpenCode Zen Free、七牛云、MiniMax Code 国内/国际、书生端砚、商汤小浣熊、AutoClaw 国内/国际、WorkBuddy 国际/国内、DevEco Code、PhanthyCode 一体化、华为云 CodeArts）；支持浏览器与 API Key 登录、实时模型目录、额度/积分/Token、每日签到、OpenAI/Anthropic 兼容网关，可继续扩展新厂商",
+  "description": "大模型插件提供商：一个 Magpie / OpenCode 插件接入 29 个厂商 provider（DTMaaS、TokenHub、智谱/清言、阿里云百炼、MegaSeek、Sybil、QwenWork 国内/国际、SenseNova、FreeCode、SCNet、WPS 灵犀、Trae CN/Global、OpenCode Zen Free、七牛云、MiniMax Code 国内/国际、书生端砚、商汤小浣熊、AutoClaw 国内/国际、WorkBuddy 国际/国内、DevEco Code、PhanthyCode 一体化、华为云 CodeArts、BosAgent）；支持浏览器与 API Key 登录、实时模型目录、额度/积分/Token、每日签到、OpenAI/Anthropic 兼容网关，可继续扩展新厂商",
   "keywords": [
     "opencode",
     "opencode-plugin",
@@ -71,7 +71,8 @@
     "minimax-code",
     "minimax-code-global",
     "phanthycode",
-    "opencode-zen-free"
+    "opencode-zen-free",
+    "bosagent"
   ],
   "license": "SEE LICENSE IN LICENSE",
   "author": "Stonezz879zz",
@@ -97,7 +98,7 @@
     "scripts"
   ],
   "scripts": {
-    "test": "node --test test/dtmaas/plugin.test.mjs test/dtmaas/browser.test.mjs test/dtmaas/browser-real.test.mjs test/dtmaas/console.test.mjs test/dtmaas/models.test.mjs test/dtmaas/quota.test.mjs test/dtmaas/gateway.test.mjs test/dtmaas/integration.test.mjs test/tokenhub/plugin.test.mjs test/tokenhub/oauth.test.mjs test/tokenhub/cloud.test.mjs test/tokenhub/models.test.mjs test/tokenhub/quota.test.mjs test/tokenhub/gateway.test.mjs test/tokenhub/integration.test.mjs test/shared/browser.test.mjs test/shared/renewal.test.mjs test/zhipu/zhipu.test.mjs test/zhipu/browser.test.mjs test/zhipu/qingyan-core.test.mjs test/zhipu/qingyan-agent.test.mjs test/zhipu/qingyan-gateway.test.mjs test/zhipu/qingyan-auth.test.mjs test/zhipu/integration.test.mjs test/bailian/plugin.test.mjs test/bailian/browser.test.mjs test/bailian/models.test.mjs test/bailian/quota.test.mjs test/bailian/gateway.test.mjs test/bailian/integration.test.mjs test/megaseek/plugin.test.mjs test/megaseek/models.test.mjs test/megaseek/quota.test.mjs test/megaseek/gateway.test.mjs test/megaseek/integration.test.mjs test/qwenwork/plugin.test.mjs test/qwenwork/cosy.test.mjs test/qwenwork/models.test.mjs test/qwenwork/integration.test.mjs test/sybil/plugin.test.mjs test/sybil/browser.test.mjs test/sybil/models.test.mjs test/sybil/quota.test.mjs test/sybil/gateway.test.mjs test/sybil/integration.test.mjs test/sensenova/sensenova.test.mjs test/freecode/plugin.test.mjs test/scnet/scnet.test.mjs test/wps-lingxi/wps-lingxi.test.mjs test/trae/trae.test.mjs test/zen-free/zen-free.test.mjs test/qiniu/qiniu.test.mjs test/minimax/minimax.test.mjs test/inkstone/inkstone.test.mjs test/raccoon/raccoon.test.mjs test/autoclaw/autoclaw.test.mjs test/workbuddy/workbuddy.test.mjs test/deveco/deveco.test.mjs test/phanthycode/phanthycode.test.mjs test/codearts/codearts.test.mjs",
+    "test": "node --test test/dtmaas/plugin.test.mjs test/dtmaas/browser.test.mjs test/dtmaas/browser-real.test.mjs test/dtmaas/console.test.mjs test/dtmaas/models.test.mjs test/dtmaas/quota.test.mjs test/dtmaas/gateway.test.mjs test/dtmaas/integration.test.mjs test/tokenhub/plugin.test.mjs test/tokenhub/oauth.test.mjs test/tokenhub/cloud.test.mjs test/tokenhub/models.test.mjs test/tokenhub/quota.test.mjs test/tokenhub/gateway.test.mjs test/tokenhub/integration.test.mjs test/shared/browser.test.mjs test/shared/renewal.test.mjs test/zhipu/zhipu.test.mjs test/zhipu/browser.test.mjs test/zhipu/qingyan-core.test.mjs test/zhipu/qingyan-agent.test.mjs test/zhipu/qingyan-gateway.test.mjs test/zhipu/qingyan-auth.test.mjs test/zhipu/integration.test.mjs test/bailian/plugin.test.mjs test/bailian/browser.test.mjs test/bailian/models.test.mjs test/bailian/quota.test.mjs test/bailian/gateway.test.mjs test/bailian/integration.test.mjs test/megaseek/plugin.test.mjs test/megaseek/models.test.mjs test/megaseek/quota.test.mjs test/megaseek/gateway.test.mjs test/megaseek/integration.test.mjs test/qwenwork/plugin.test.mjs test/qwenwork/cosy.test.mjs test/qwenwork/models.test.mjs test/qwenwork/integration.test.mjs test/sybil/plugin.test.mjs test/sybil/browser.test.mjs test/sybil/models.test.mjs test/sybil/quota.test.mjs test/sybil/gateway.test.mjs test/sybil/integration.test.mjs test/sensenova/sensenova.test.mjs test/freecode/plugin.test.mjs test/scnet/scnet.test.mjs test/wps-lingxi/wps-lingxi.test.mjs test/trae/trae.test.mjs test/zen-free/zen-free.test.mjs test/qiniu/qiniu.test.mjs test/minimax/minimax.test.mjs test/inkstone/inkstone.test.mjs test/raccoon/raccoon.test.mjs test/autoclaw/autoclaw.test.mjs test/workbuddy/workbuddy.test.mjs test/deveco/deveco.test.mjs test/phanthycode/phanthycode.test.mjs test/codearts/codearts.test.mjs test/bosagent/bosagent.test.mjs",
     "test:dtmaas": "node --test test/dtmaas/plugin.test.mjs test/dtmaas/browser.test.mjs test/dtmaas/browser-real.test.mjs test/dtmaas/console.test.mjs test/dtmaas/models.test.mjs test/dtmaas/quota.test.mjs test/dtmaas/gateway.test.mjs test/dtmaas/integration.test.mjs",
     "test:tokenhub": "node --test test/tokenhub/plugin.test.mjs test/tokenhub/oauth.test.mjs test/tokenhub/cloud.test.mjs test/tokenhub/models.test.mjs test/tokenhub/quota.test.mjs test/tokenhub/gateway.test.mjs test/tokenhub/integration.test.mjs",
     "test:zhipu": "node --test test/zhipu/zhipu.test.mjs test/zhipu/browser.test.mjs test/zhipu/qingyan-core.test.mjs test/zhipu/qingyan-agent.test.mjs test/zhipu/qingyan-gateway.test.mjs test/zhipu/qingyan-auth.test.mjs test/zhipu/integration.test.mjs",
@@ -121,7 +122,9 @@
     "test:workbuddy": "node --test test/workbuddy/workbuddy.test.mjs",
     "test:deveco": "node --test test/deveco/deveco.test.mjs",
     "test:phanthycode": "node --test test/phanthycode/phanthycode.test.mjs",
-    "test:codearts": "node --test test/codearts/codearts.test.mjs"
+    "test:codearts": "node --test test/codearts/codearts.test.mjs",
+    "test:bosagent": "node --test test/bosagent/bosagent.test.mjs",
+    "test:bosagent": "node --test test/bosagent/bosagent.test.mjs"
   },
   "engines": {
     "node": ">=20"
@@ -142,8 +145,8 @@
       "seed_usage": true
     },
     "summary": {
-      "zh": "大模型插件提供商: 一个插件接入28家厂商(DTMaaS TokenHub 阿里云百炼 QwenWork SenseNova FreeCode SCNet WPS Trae Zen 七牛云 MegaSeek Sybil MiniMax 端砚 小浣熊 AutoClaw WorkBuddy DevEco PhanthyCode CodeArts),支持登录额度与签到。",
-      "en": "LLM Provider Plugin: one Magpie / OpenCode plugin for 28 providers (DTMaaS, TokenHub, Bailian, QwenWork, SenseNova, FreeCode, SCNet, WPS Lingxi, Trae, Zen, Qiniu, MegaSeek, Sybil, MiniMax, Inkstone, Raccoon, AutoClaw, WorkBuddy, DevEco, PhanthyCode, CodeArts...); login, quotas, check-in and gateway."
+      "zh": "大模型插件提供商: 一个插件接入29家厂商(DTMaaS TokenHub 阿里云百炼 QwenWork SenseNova FreeCode SCNet WPS Trae Zen 七牛云 MegaSeek Sybil MiniMax 端砚 小浣熊 AutoClaw WorkBuddy DevEco PhanthyCode CodeArts BosAgent),支持登录额度与签到。",
+      "en": "LLM Provider Plugin: one Magpie / OpenCode plugin for 29 providers (DTMaaS, TokenHub, Bailian, QwenWork, SenseNova, FreeCode, SCNet, WPS Lingxi, Trae, Zen, Qiniu, MegaSeek, Sybil, MiniMax, Inkstone, Raccoon, AutoClaw, WorkBuddy, DevEco, PhanthyCode, CodeArts, BosAgent); login, quotas, check-in."
     }
   }
 }

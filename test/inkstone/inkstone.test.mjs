@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { InkstonePlugin, _inkstone } from "../../src/vendors/inkstone/index.mjs";
+import { createApiKeyIfMissing } from "../../src/vendors/inkstone/auth.mjs";
 import { BASE, CONSOLE, CONSOLE_API, ID, NPM } from "../../src/vendors/inkstone/constants.mjs";
 
 const KEY = "sk-abcdef1234567890";
@@ -186,4 +187,111 @@ test("gateway pins URL, strips prefix and reasoning knobs and maps errors", asyn
   const deniedLoader = await denied.auth.loader(async () => makeAuth());
   const deniedRes = await deniedLoader.fetch(`${deniedLoader.baseURL}/chat/completions`, { method: "POST", body: "{}" });
   assert.equal(deniedRes.headers.get("x-magpie-sign-in"), "kept");
+});
+
+test("createApiKeyIfMissing rotates a masked-only Magpie key via Idempotency-Key", async () => {
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    const u = String(url);
+    calls.push({ u, method: init.method || "GET", headers: new Headers(init.headers), body: init.body });
+    if (u.endsWith("/keys?page=1&page_size=50")) {
+      return jsonResponse({ code: 0, data: { items: [{ id: "ak_old", name: "Magpie-Login", masked_key: "sk-...abcd", status: "active" }], total: 1 } });
+    }
+    if (u.endsWith("/keys/ak_old")) {
+      assert.equal(init.method, "DELETE");
+      return jsonResponse({ code: 0, data: {} });
+    }
+    if (u === "https://discovery.intern-ai.org.cn/api/tokenplan/v1/keys" && init.method === "POST") {
+      assert.ok(calls.at(-1).headers.get("Idempotency-Key")?.startsWith("magpie-"), "创建请求必须带 Idempotency-Key");
+      return jsonResponse({ code: 0, data: { key: "sk-newkey1234567890", masked_key: "sk-...7890" } });
+    }
+    throw new Error(`unexpected ${u}`);
+  };
+  const result = await createApiKeyIfMissing({ token: TOKEN, fetchImpl });
+  assert.equal(result.created, true);
+  assert.equal(result.key, "sk-newkey1234567890");
+  assert.equal(calls.filter((c) => c.method === "DELETE").length, 1, "先删除旧的 masked Magpie Key");
+});
+
+test("loader auto-creates the API Key from uaa-token and persists it to the account", async () => {
+  const saved = [];
+  const withClient = await InkstonePlugin(
+    { client: { auth: { set: async ({ body }) => saved.push(body) } } },
+    {
+      fetchImpl: async (url, init) => {
+        const u = String(url);
+        if (u.endsWith("/keys?page=1&page_size=50")) return jsonResponse({ code: 0, data: { items: [], total: 0 } });
+        if (u === `${CONSOLE}${CONSOLE_API}/keys` && init.method === "POST") return jsonResponse({ code: 0, data: { key: "sk-autocreated12345678" } });
+        if (u === `${BASE}/chat/completions`) {
+          assert.equal(new Headers(init.headers).get("authorization"), "Bearer sk-autocreated12345678");
+          return new Response('data: {"choices":[]}\n\n', { headers: { "content-type": "text/event-stream" } });
+        }
+        throw new Error(`unexpected ${u}`);
+      },
+    },
+  );
+  const tokenOnly = { type: "oauth", access: "", refresh: "", expires: Date.now() + 86_400_000, metadata: { uaaToken: TOKEN, loginMethod: "browser" } };
+  const loader = await withClient.auth.loader(async () => tokenOnly);
+  assert.equal(loader.apiKey, "sk-autocreated12345678");
+  const res = await loader.fetch(`${loader.baseURL}/chat/completions`, { method: "POST", body: "{}" });
+  assert.equal(res.status, 200);
+  assert.ok(saved.length >= 1, "自动创建的 Key 需要写回账号");
+  assert.equal(saved.at(-1).metadata.apiKey, "sk-autocreated12345678");
+});
+
+test("gateway retries once with a rotated key when the upstream 401s", async () => {
+  const plugin = await makePlugin(async (url, init) => {
+    const auth = new Headers(init.headers).get("authorization");
+    if (auth === "Bearer sk-stale123456789") return jsonResponse({ error: { message: "invalid API key", code: "invalid_api_key" } }, 401);
+    if (auth === "Bearer sk-rotated12345678") {
+      return new Response('data: {"choices":[]}\n\n', { headers: { "content-type": "text/event-stream" } });
+    }
+    throw new Error(`unexpected auth ${auth}`);
+  });
+  const loader = await plugin.auth.loader(async () => makeAuth({ key: "sk-stale123456789", apiKey: "sk-stale123456789" }));
+  const res = await loader.fetch(`${loader.baseURL}/chat/completions`, {
+    method: "POST",
+    body: "{}",
+  }, );
+  assert.equal(res.status, 401);
+  // 直接测 gatewayFetch 的 refreshApiKey 分支
+  const refreshed = await _inkstone.gatewayFetch(
+    `${BASE}/chat/completions`,
+    { method: "POST", body: "{}" },
+    {
+      getAuth: async () => makeAuth({ key: "sk-stale123456789", apiKey: "sk-stale123456789" }),
+      readOptions: () => plugin._readOptions?.() ?? undefined,
+      fetchImpl: async (url, init) => {
+        const auth = new Headers(init.headers).get("authorization");
+        if (auth === "Bearer sk-stale123456789") return jsonResponse({ error: { message: "invalid API key" } }, 401);
+        return new Response('data: ok\n\n', { headers: { "content-type": "text/event-stream" } });
+      },
+      refreshApiKey: async (force) => {
+        assert.equal(force, true, "401 后应强制轮换");
+        return "sk-rotated12345678";
+      },
+    },
+  );
+  assert.equal(refreshed.status, 200);
+});
+
+test("models fetch uses an auto-created key when the account only has uaa-token", async () => {
+  const plugin = await InkstonePlugin({}, {
+    fetchImpl: async (url, init) => {
+      const u = String(url);
+      if (u.endsWith("/keys?page=1&page_size=50")) return jsonResponse({ code: 0, data: { items: [], total: 0 } });
+      if (u === `${CONSOLE}${CONSOLE_API}/keys` && init.method === "POST") return jsonResponse({ code: 0, data: { key: "sk-models-autocreate1" } });
+      if (u === `${BASE}/models`) {
+        assert.equal(new Headers(init.headers).get("authorization"), "Bearer sk-models-autocreate1");
+        return jsonResponse({ data: [{ id: "glm-5.3" }] });
+      }
+      if (u.startsWith(`${CONSOLE}${CONSOLE_API}/public/models`)) {
+        return jsonResponse({ data: { models: [{ id: "glm-5.3", display_name: "GLM-5.3", capabilities: ["工具调用"], input_types: ["text"], context_length: 1048576, input_uncached_price: 8000, output_price: 8000 }] } });
+      }
+      throw new Error(`unexpected ${u}`);
+    },
+  });
+  const tokenOnly = { type: "oauth", access: "", refresh: "", expires: Date.now() + 86_400_000, metadata: { uaaToken: TOKEN } };
+  const models = await plugin.provider.models({ models: {} }, { auth: tokenOnly });
+  assert.deepEqual(Object.keys(models), ["glm-5.3"]);
 });

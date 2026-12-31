@@ -27,11 +27,11 @@ const API_KEY = "sk-zhipu-test-key-123456";
 test("package 导出两个插件函数与 OpenCode 2.x 桥接入口", async () => {
   assert.equal(typeof ZhipuPlugin, "function");
   assert.equal(typeof ZhipuQingyanPlugin, "function");
-  assert.deepEqual(Object.keys(opencode).sort(), ["AutoClawCnPlugin","AutoClawPlugin","BailianPlugin","CodeartsPlugin","DevecoPlugin","DtmaasPlugin","FreecodePlugin","InkstonePlugin","MegaseekPlugin","MiniMaxCodeGlobalPlugin","MiniMaxCodePlugin","PhanthycodePlugin","QiniuPlugin","QwenworkIntlPlugin","QwenworkPlugin","RaccoonPlugin","ScnetPlugin","SenseNovaPlugin","SybilPlugin","TokenhubPlugin","TraeCnPlugin","TraeGlobalPlugin","WorkBuddyAIPlugin","WorkBuddyPlugin","WpsLingxiPlugin","ZenFreePlugin","ZhipuPlugin","ZhipuQingyanPlugin"]);
+  assert.deepEqual(Object.keys(opencode).sort(), ["AutoClawCnPlugin","AutoClawPlugin","BailianPlugin","BosagentPlugin","CodeartsPlugin","DevecoPlugin","DtmaasPlugin","FreecodePlugin","InkstonePlugin","MegaseekPlugin","MiniMaxCodeGlobalPlugin","MiniMaxCodePlugin","PhanthycodePlugin","QiniuPlugin","QwenworkIntlPlugin","QwenworkPlugin","RaccoonPlugin","ScnetPlugin","SenseNovaPlugin","SybilPlugin","TokenhubPlugin","TraeCnPlugin","TraeGlobalPlugin","WorkBuddyAIPlugin","WorkBuddyPlugin","WpsLingxiPlugin","ZenFreePlugin","ZhipuPlugin","ZhipuQingyanPlugin"]);
   assert.equal(typeof opencode2Module.default, "object");
   assert.equal(typeof opencode2Module.default.id, "string");
   assert.equal(typeof opencode2Module.default.setup, "function");
-  assert.equal(opencode2Module.pluginsOf(opencode).length, 28);
+  assert.equal(opencode2Module.pluginsOf(opencode).length, 29);
 });
 
 test("config 注册 zhipuai 供应商与完整模型目录，且不覆盖用户配置", async () => {

@@ -11,6 +11,7 @@
 - MegaSeek 用户与开发文档见 [vendors/megaseek.md](./vendors/megaseek.md)
 - Sybil 用户与开发文档见 [vendors/sybil.md](./vendors/sybil.md)
 - 2026-12 第二批（Zen Free / 七牛云 / MiniMax / 端砚 / 小浣熊 / AutoClaw / WorkBuddy / DevEco / PhanthyCode / CodeArts）文档见 [vendors/zen-free.md](./vendors/zen-free.md)、[vendors/qiniu.md](./vendors/qiniu.md)、[vendors/minimax.md](./vendors/minimax.md)、[vendors/inkstone.md](./vendors/inkstone.md)、[vendors/raccoon.md](./vendors/raccoon.md)、[vendors/autoclaw.md](./vendors/autoclaw.md)、[vendors/workbuddy.md](./vendors/workbuddy.md)、[vendors/deveco.md](./vendors/deveco.md)、[vendors/phanthycode.md](./vendors/phanthycode.md)、[vendors/codearts.md](./vendors/codearts.md)
+- BosAgent（本地 AI 智能体官方通道，积分计费，BOS-AUTH-V2 签名）见 [vendors/bosagent.md](./vendors/bosagent.md)
 - SenseNova / FreeCode / SCNet / WPS 灵犀 / Trae 用户与开发文档见 [vendors/sensenova.md](./vendors/sensenova.md)、[vendors/freecode.md](./vendors/freecode.md)、[vendors/scnet.md](./vendors/scnet.md)、[vendors/wps-lingxi.md](./vendors/wps-lingxi.md)、[vendors/trae.md](./vendors/trae.md)
 - 千问办公 QwenWork（国内版 / 国际版）用户与开发文档见 [vendors/qwenwork.md](./vendors/qwenwork.md)，上游 MIT 许可见 [vendors/qwenwork-LICENSE](./vendors/qwenwork-LICENSE)
 
@@ -51,7 +52,7 @@ Magpie 加载一个插件包时，会把入口模块 `main`（本包为 `opencod
 
 | 文件 | 角色 | 导出约束 |
 | --- | --- | --- |
-| `opencode.mjs`（`package.json#main`） | Magpie / OpenCode 1.x | **只能导出插件函数**（当前 28 个：`DtmaasPlugin`、`TokenhubPlugin`、`ZhipuPlugin`、`ZhipuQingyanPlugin`、`BailianPlugin`、`MegaseekPlugin`、`SybilPlugin`、`QwenworkPlugin`、`QwenworkIntlPlugin`、`SenseNovaPlugin`、`FreecodePlugin`、`ScnetPlugin`、`WpsLingxiPlugin`、`TraeCnPlugin`、`TraeGlobalPlugin`、`ZenFreePlugin`、`QiniuPlugin`、`MiniMaxCodePlugin`、`MiniMaxCodeGlobalPlugin`、`InkstonePlugin`、`RaccoonPlugin`、`AutoClawPlugin`、`AutoClawCnPlugin`、`WorkBuddyPlugin`、`WorkBuddyAIPlugin`、`DevecoPlugin`、`PhanthycodePlugin`、`CodeartsPlugin`）；任何非函数导出都会被 OpenCode 1.x 拒绝 |
+| `opencode.mjs`（`package.json#main`） | Magpie / OpenCode 1.x | **只能导出插件函数**（当前 29 个：`DtmaasPlugin`、`TokenhubPlugin`、`ZhipuPlugin`、`ZhipuQingyanPlugin`、`BailianPlugin`、`MegaseekPlugin`、`SybilPlugin`、`QwenworkPlugin`、`QwenworkIntlPlugin`、`SenseNovaPlugin`、`FreecodePlugin`、`ScnetPlugin`、`WpsLingxiPlugin`、`TraeCnPlugin`、`TraeGlobalPlugin`、`ZenFreePlugin`、`QiniuPlugin`、`MiniMaxCodePlugin`、`MiniMaxCodeGlobalPlugin`、`InkstonePlugin`、`RaccoonPlugin`、`AutoClawPlugin`、`AutoClawCnPlugin`、`WorkBuddyPlugin`、`WorkBuddyAIPlugin`、`DevecoPlugin`、`PhanthycodePlugin`、`CodeartsPlugin`、`BosagentPlugin`）；任何非函数导出都会被 OpenCode 1.x 拒绝 |
 | `opencode2.mjs`（`exports["."]`） | OpenCode 2.x 桥接 | 默认导出 `{ id, setup(ctx) }`；与 `magpie-community/plugins` 的 `scripts/opencode2.mjs` 字节一致，它会自动枚举 `opencode.mjs` 的所有插件函数 |
 | `index.mjs` | 测试 / 文档 / 脚本入口 | 可导出函数、`_internal`（dtmaas）、`_tokenhub`、`_zhipu`、`_qingyan`、`_bailian`、`_megaseek`、`_sybil`、`_qwenwork`、默认导出 `DtmaasPlugin` |
 
@@ -416,7 +417,7 @@ flowchart LR
   P8 --> API9[gateway.qwenwork.ai（Device Flow + COSY）]
 ```
 
-28 个 provider 不共享任何模块级可变状态；插件实例内部缓存（TokenHub 的 `credentialCache`、`catalogCache`，DTMaaS 的 `activeBrowserLogin`，清言按账号的 Cookie jar 与续期任务，MegaSeek 的账本内存镜像与探测去重表，QwenWork 的 60 秒刷新缓存与目录/额度缓存）都按插件工厂闭包隔离，账号切换通过 `getAuth()` 实时读取。
+29 个 provider 不共享任何模块级可变状态；插件实例内部缓存（TokenHub 的 `credentialCache`、`catalogCache`，DTMaaS 的 `activeBrowserLogin`，清言按账号的 Cookie jar 与续期任务，MegaSeek 的账本内存镜像与探测去重表，QwenWork 的 60 秒刷新缓存与目录/额度缓存）都按插件工厂闭包隔离，账号切换通过 `getAuth()` 实时读取。
 
 ## 8. 模块级接口摘要（TokenHub）
 
@@ -434,7 +435,7 @@ flowchart LR
 
 ```powershell
 cd D:\Agent\插件\packages\opencode-llm-providers
-npm test                  # 570 项：569 通过、1 项真实浏览器测试跳过
+npm test                  # 593 项：592 通过、1 项真实浏览器测试跳过
 npm run test:dtmaas
 npm run test:tokenhub
 npm run test:zhipu
@@ -464,7 +465,7 @@ TokenHub 测试使用本地 `127.0.0.1` HTTP 模拟：
 sb=$(mktemp -d)
 export HOME="$sb" USERPROFILE="$sb" XDG_CONFIG_HOME="$sb/.config" XDG_CACHE_HOME="$sb/.cache" MAGPIE_ADDR=127.0.0.1:3499
 magpie plugin add "D:/Agent/插件/packages/opencode-llm-providers" </dev/null
-magpie plugin list --json                      # provides: 28 个（新增 codearts、deveco、inkstone、minimax-code、minimax-code-global、opencode-zen-free、autoclaw、autoclaw-cn、phanthycode、qiniu、raccoon、workbuddy、workbuddy-ai）
+magpie plugin list --json                      # provides: 29 个（新增 codearts、deveco、inkstone、minimax-code、minimax-code-global、opencode-zen-free、autoclaw、autoclaw-cn、phanthycode、qiniu、raccoon、workbuddy、workbuddy-ai、bosagent）
 magpie plugin options dtmaas '{"site":"cn", ...}'   # 可同时传各 provider 的高级选项
 printf '1\n' | magpie plugin login tokenhub
 magpie quota tokenhub --json
@@ -531,9 +532,9 @@ magpie provider test bailian qwen3.8-max
 
 ## 14. 发布清单（0.10.0：新增 Zen Free / 七牛云 / MiniMax / 端砚 / 小浣熊 / AutoClaw / WorkBuddy / DevEco / PhanthyCode / CodeArts，待发布）
 
-- [x] `opencode.mjs` 导出 28 个插件函数（新增 `ZenFreePlugin`、`QiniuPlugin`、`MiniMaxCodePlugin`、`MiniMaxCodeGlobalPlugin`、`InkstonePlugin`、`RaccoonPlugin`、`AutoClawPlugin`、`AutoClawCnPlugin`、`WorkBuddyPlugin`、`WorkBuddyAIPlugin`、`DevecoPlugin`、`PhanthycodePlugin`、`CodeartsPlugin`）；`index.mjs` 同步导出内部对象。
-- [x] `opencode2.mjs` 未改动；所有包级断言更新为 28 个导出函数与 28 个 provider。
-- [x] `package.json`：version `0.10.0`、description / keywords / `magpie.summary` 更新（zh 296 / en 299 字节），`scripts.test` / `check` / `test:<新增>` 已登记。
+- [x] `opencode.mjs` 导出 29 个插件函数（新增 `ZenFreePlugin`、`QiniuPlugin`、`MiniMaxCodePlugin`、`MiniMaxCodeGlobalPlugin`、`InkstonePlugin`、`RaccoonPlugin`、`AutoClawPlugin`、`AutoClawCnPlugin`、`WorkBuddyPlugin`、`WorkBuddyAIPlugin`、`DevecoPlugin`、`PhanthycodePlugin`、`CodeartsPlugin`、`BosagentPlugin`）；`index.mjs` 同步导出内部对象。
+- [x] `opencode2.mjs` 未改动；所有包级断言更新为 29 个导出函数与 29 个 provider。
+- [x] `package.json`：version `0.10.2`、description / keywords / `magpie.summary` 更新（zh 272 / en 295 字节），`scripts.test` / `check` / `test:bosagent` 已登记。
 - [x] `npm run check` 通过（语法检查 + 558 项测试：557 通过、1 项按环境变量跳过）。
 - [x] 已用真实账号逐项验证 0.9.0 之后新增的 provider（模型目录 + `usage` + 部分签到，结论见各 `docs/vendors/<id>.md` 的「真机验证记录（2026-12-30）」）：Trae 37 模型/额度、Raccoon 10 模型/1,599 积分、FreeCode、AutoClaw 7 模型/600 积分、CodeArts 10 模型/积分窗口、PhanthyCode 22 模型/3,000 积分/三窗口、DevEco 1 模型/Hourly 窗口、七牛云 111 模型/本月暂无用量、端砚 8 模型（修复公共目录过滤与弃用模型处理）、MiniMax Code 额度与签到（claimed 400）、WorkBuddy 体验版三窗口与签到 done、WPS 灵犀 15 模型/1,004 智点、SCNet 32 模型/三额度窗口；`sensenova` 本机无真实账号、`inkstone` 仅有 API Key（无控制台 token）、`sybil` 仅有 API Key（需浏览器登录捕获 Cookie），三项对应提示路径已验证。
 - [x] 2026-12-30 第二轮全厂商审计与修复：
@@ -542,7 +543,21 @@ magpie provider test bailian qwen3.8-max
   - 针对 SCNet「整池下线」：修复 JWT `exp` 毫秒被当秒导致永不续期、401 格式错误被判 `expired`、带网页会话账号单次 401 不再标记过期；Trae 网关续期后补写回存储。
   - 测试：新增 `test/shared/renewal.test.mjs`（4 项）及各厂商模型解析断言，全量 558 项（557 通过、1 项按环境变量跳过）。
 - [ ] 真实推理（会消耗积分）未执行：需按用户同意后再验证 DevEco / PhanthyCode / CodeArts / WorkBuddy 的网关防封行为。
-- [ ] 执行 `npm pack --dry-run`、`npm stage publish` + 网页 2FA 发布 `0.10.0`，并在全新 Magpie 沙箱确认 `provides` 包含全部 28 个 provider。
+- [ ] 执行 `npm pack --dry-run`、`npm stage publish` + 网页 2FA 发布 `0.10.0`，并在全新 Magpie 沙箱确认 `provides` 包含全部 29 个 provider。
+
+## 16. 发布清单（0.10.2：新增 BosAgent provider，待发布）
+
+- [x] `src/vendors/bosagent/` 建厂：`constants.mjs`（ID/NAME/BASE/官方模型目录/端点表）、`auth.mjs`（凭据解析、BOS-AUTH-V2 请求头集合、PC 配对 URL）、`config.mjs`（选项归一化与 URL 解析）、`models.mjs`（实时 `/official/v1/models` 拉取、目录归一化、本地快照兜底）、`quota.mjs`（Credits 解析、usage/check-in 解析、连续签到奖励表）、`gateway.mjs`（URL 固定 + `/official/v1` 前缀重写 + `x-magpie-sign-in` 契约）、`index.mjs`（`BosagentPlugin` 工厂 + `_bosagent` 内部对象）。
+- [x] `index.mjs` 导出 `BosagentPlugin` / `_bosagent`；`opencode.mjs` 只导出插件函数（29 个）。
+- [x] `package.json`：description / keywords / `magpie.summary` / `scripts.test` / `test:bosagent` 已登记；英文 summary 压到 295 字节（<= 300）。
+- [x] 包级断言更新为 29 个导出函数与 29 个 provider（`test/bailian|dtmaas|megaseek|qwenwork|sybil|tokenhub|zhipu` 的 `Object.keys(opencode)` 期望列表已加入 `BosagentPlugin`，`pluginsOf(opencode).length` 改为 29）。
+- [x] `npm run check` 通过（语法检查 + 588 项测试：588 通过、0 失败、0 跳过）。
+- [x] `test/bosagent/bosagent.test.mjs` 19 项本地模拟测试全部通过（BOS-AUTH-V2 规范化消息与签名 verify、DER→raw r||s、凭据解析与私钥校验、`signInRecord`、loader、带签名的模型目录与兜底、目录归一化、网关签名与路径固定、401/403/429 语义、`overview`+`entitlement` 额度窗口映射、未登录/后端失败提示）。
+- [x] **BOS-AUTH-V2 签名算法已逆向复现**（`bos_sdk.dll` `request_auth.cpp` 反汇编 + 实测）：P-256 ECDSA；消息 `BOS-AUTH-V2\n<user_id>\n<device_id>\n<ts秒>\n<METHOD>\n<target>\n<sha256(body) hex>`；签名 DER 解成 raw r||s（64 字节）base64url；请求头 `x-auth-type: ecc_p256_v2` / `x-user-id` / `x-device-id` / `x-timestamp` / `x-sign` / `bos-nonce`。关键坑：`x-device-id` 必须用 `meta.db` 的 `device_id`（不是登录 JSON `keys[].device_id`，否则 401 session error）；签名编码必须是 raw base64url（DER/hex 会 400）。
+- [x] 凭据导入：`importLocalCredential()` 读 `%APPDATA%\BosAgent-cn\host\bos-sdk\meta.db` 的 `cache`（`auth_private_key` / `device_id` / `login`），优先 `node:sqlite`，不可用时回退原始字节扫描；另支持粘贴 JSON（userId + deviceId + privateKey）。
+- [x] **推理端点 `Idempotency-Key`**：`POST /official/v1/chat/completions` 强制要求每次请求唯一的 `Idempotency-Key`（UUID），否则 `400 IDEMPOTENCY_KEY_REQUIRED`；该头不参与 BOS-AUTH-V2 签名。`gateway.mjs` 对 POST 自动注入。
+- [x] 真机验证（2026-12-31）：带签名 `GET /official/v1/models` 200（6 个模型）；`GET /user/growth/overview` 200（余额 10520 积分、5 小时/7 天 Token 窗口、连续签到 1 天）；`GET /user/billing/entitlement` 200（Free 套餐）；`auth.usage()` 端到端返回 plan/balance/windows/checkin；`POST /official/v1/chat/completions`（`max_tokens:1`）返回 200。
+- [ ] 浏览器 PC 配对回调未接入（需要桌面端 SDK 的设备扫描与确认流程）。
 
 ## 15. 发布清单（0.10.0 增补：解决 Trae 禁止非客户端登录 + FreeCode 终端暂停语义）
 
@@ -556,13 +571,14 @@ magpie provider test bailian qwen3.8-max
 - [x] `npm stage publish --registry=https://registry.npmjs.org`：已暂存，stage id `534bfdb5-b62b-410c-ab5d-c1e451e7929f`（tag `latest`）。
 - [x] 网页 2FA 已批准：`npm view opencode-llm-providers version` = `0.10.0`、`dist-tags.latest` = `0.10.0`，dist shasum `d6de0a4357a8f91c703375bfd634a0154b426979` / 228 files / 2,020,629 字节与暂存时一致（说明批准的是含 Trae v5 与 FreeCode 修复的包）。
 
-## 16. 发布记录（0.10.2）
+## 16. 发布记录（0.10.3）
 
-- 版本 `0.10.2`：FreeCode 真实多轮对话 403 修复——历史带 `tool_use`/`tool_result` 时上游整段拒绝（`403 Free Code hit an unexpected error.`，实测与体积/模型名无关），现在先把工具历史压平成纯文本再发上游，仍 403 则回退原形态；`test/freecode` 18 项通过，全量 570 项（569 通过、1 跳过）。
+- 版本 `0.10.3`：书生·端砚「频繁要求重新登录 + 模型测试 401 invalid API key」修复——模型接口只认 TokenPlan API Key，浏览器登录只拿 uaa-token 的账号必然 401 被判登录过期；现在浏览器/粘贴 token 登录、loader 与 models 都会用控制台 Cookie 自动取回或新建 Magpie 专用 Key（`POST /keys` 需 `Idempotency-Key`，列表只回 masked_key 故先删旧 Key 再建），网关 401 时轮换重试一次；`test/inkstone` 10 项通过。
+- 版本 `0.10.2`：FreeCode 真实多轮对话 403 修复——历史带 `tool_use`/`tool_result` 时上游整段拒绝（`403 Free Code hit an unexpected error.`，实测与体积/模型名无关），现在先把工具历史压平成纯文本再发上游，仍 403 则回退原形态；`test/freecode` 18 项通过，全量 593 项（592 通过、1 跳过）。
 - 版本 `0.10.1`：仅包含 0.10.0 之后的 FreeCode 修复（中继响应统一语义化、`unsupported_model_route` 中文提示与测试隔离）。
 - 2026-12-31：FreeCode `custom-model-403` 两轮排查——① 模型名不在账号资助目录（`auto` → 403 `unsupported_model_route`，目录只有 `free`）；② 真实多轮对话里历史带 `tool_use`/`tool_result` 时上游 403 `Free Code hit an unexpected error.`（实测与体积、模型名无关，纯文本多轮正常）。修复：带工具历史的请求先把历史压平成纯文本再发上游，仍 403 则回退原形态。新增 2 项测试，全量 570 项（569 通过、1 项按环境变量跳过）。
 - `0.10.1` 已 `npm stage publish`（stage id `0976b0ce-d809-4f3a-bad8-d397ad2b7f81`，228 files / 545.4 kB / shasum `1b87446982a2fbcc9d950f838835c615d55078fb`）并于 2026-12-31 完成网页 2FA 批准：`npm view opencode-llm-providers version` = `0.10.1`、`dist-tags.latest` = `0.10.1`，线上 dist 与暂存一致。
-- `0.10.2` 已 `npm stage publish`：stage id `08cb23ef-e754-43aa-b746-2d6ac5a9de19`，tag `latest`，228 files / shasum `3c447b35a55b127df5de3bc6c7f9066615b7faaa`，待网页 2FA 批准。
+- `0.10.2` 已发布（网页 2FA 已批准，`npm view` = `0.10.2`，stage id `08cb23ef-e754-43aa-b746-2d6ac5a9de19`，228 files / shasum `3c447b35a55b127df5de3bc6c7f9066615b7faaa`，国内镜像同为 `0.10.2`）；GitHub `main` 同步到提交 `a42781f`（`pushed_at` 2026-12-31T03:24:52Z），仓库 `package.json` = `0.10.2`。
 - 若需重新发布：改版本号后 `npm stage publish` + 网页 2FA 批准。
 - 发布后核验：`npm view opencode-llm-providers version --registry=https://registry.npmjs.org` 与 `--registry=https://registry.npmmirror.com` 均返回 `0.10.1`（镜像已同步）。
 - **插件市场显示旧版本（0.4.0）的根因**：Magpie 市场从 GitHub 仓库 `Stonezz879zz/opencode-dtmaas-auth` 的 `package.json` 读版本，而该仓库自 0.4.0 起未再推送。2026-12-31 已把当前源码按原目录结构覆盖 main（提交 `08e742b`，`pushed_at` 2026-12-31T02:19:55Z），仓库 `package.json` 现为 `0.10.1`、28 个 provider；市场页刷新后即可看到新版本与新的描述。

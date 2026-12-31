@@ -25,6 +25,7 @@ import {
 } from "./constants.mjs";
 import {
   apiKeyOf,
+  createApiKeyIfMissing,
   keyTokenValid,
   normalizeApiKey,
   normalizeToken,
@@ -67,6 +68,35 @@ export async function InkstonePlugin(input = {}, explicitOptions = {}) {
     } catch {
       /* best effort */
     }
+  }
+
+  /**
+   * 浏览器/控制台登录只拿到 uaa-token 时，模型接口必然 401 invalid API key，
+   * Magpie 会因此把账号标成「登录已过期」。这里用控制台 Cookie 自动取回或
+   * 新建 TokenPlan API Key，并把结果写回账号记录，避免反复要求重新登录。
+   */
+  async function ensureApiKey(auth, { force = false } = {}) {
+    const existing = apiKeyOf(auth);
+    if (existing && !force) return existing;
+    const token = uaaTokenOf(auth);
+    if (!token) return existing;
+    const options = readOptions();
+    const result = await createApiKeyIfMissing({
+      token,
+      consoleOrigin: options.consoleOrigin,
+      fetchImpl,
+      timeoutMs: options.timeoutMs,
+      ...(force ? { rotate: true } : {}),
+    });
+    if (!result?.key) return existing;
+    if (!force || !existing || result.key !== existing) {
+      await persist(auth, {
+        apiKey: result.key,
+        uaaToken: token,
+        ...(result.created ? { createdApiKeyAt: now() } : {}),
+      });
+    }
+    return result.key;
   }
 
   async function probeApiKey(key, options) {
@@ -141,8 +171,13 @@ export async function InkstonePlugin(input = {}, explicitOptions = {}) {
     const check = await validateToken(token, options);
     if (!check.ok) return { type: "failed", error: check.error };
     const name = check.user?.username || check.user?.nickname || check.user?.email || check.user?.id || undefined;
+    let finalKey = key;
+    if (!finalKey) {
+      const created = await createApiKeyIfMissing({ token, consoleOrigin: options.consoleOrigin, fetchImpl, timeoutMs: options.timeoutMs });
+      if (created?.key) finalKey = created.key;
+    }
     return {
-      ...recordFor(key || "", token, { loginMethod: "console", ...(name ? { accountId: String(name) } : {}) }),
+      ...recordFor(finalKey || "", token, { loginMethod: "console", ...(name ? { accountId: String(name) } : {}) }),
       type: "success",
     };
   }
@@ -220,7 +255,7 @@ export async function InkstonePlugin(input = {}, explicitOptions = {}) {
           type: "oauth",
           label: "浏览器登录（自动捕获控制台 Cookie，可附已有 API Key）",
           prompts: [
-            { type: "password", key: "apiKey", message: "端砚 TokenPlan API Key（选填，留空可在浏览器中创建后重新登录）", placeholder: "sk-…" },
+            { type: "password", key: "apiKey", message: "端砚 TokenPlan API Key（选填，留空则登录后自动创建一把 Magpie 专用 Key）", placeholder: "sk-…" },
           ],
           async authorize(inputs, context = {}) {
             const options = readOptions();
@@ -248,7 +283,7 @@ export async function InkstonePlugin(input = {}, explicitOptions = {}) {
                 if (!keyTokenValid(token)) return { type: "failed", error: "等待登录完成（尚未检测到 uaa-token Cookie）。" };
                 const check = await validateToken(token, options);
                 if (!check.ok) return { type: "failed", error: `等待登录完成（${check.error}）` };
-                return { type: "success", account: { token, user: check.user } };
+                return { type: "success", account: { token, user: check.user, cookieHeader } };
               },
             });
             activeBrowserLogin = flow;
@@ -273,11 +308,21 @@ export async function InkstonePlugin(input = {}, explicitOptions = {}) {
                 try {
                   const result = await flow.promise;
                   if (canceled || signal?.aborted) return { type: "failed", error: "登录已取消。" };
-                  const key = normalizeApiKey(inputs?.apiKey ?? "");
+                  let finalKey = normalizeApiKey(inputs?.apiKey ?? "");
+                  if (!finalKey) {
+                    const created = await createApiKeyIfMissing({
+                      token: result.account.token,
+                      cookieHeader: result.account.cookieHeader,
+                      consoleOrigin: options.consoleOrigin,
+                      fetchImpl,
+                      timeoutMs: options.timeoutMs,
+                    });
+                    if (created?.key) finalKey = created.key;
+                  }
                   const user = result.account.user ?? {};
                   const name = user.username || user.nickname || user.email || user.id || undefined;
                   return {
-                    ...recordFor(key, result.account.token, { loginMethod: "browser", ...(name ? { accountId: String(name) } : {}) }),
+                    ...recordFor(finalKey, result.account.token, { loginMethod: "browser", ...(name ? { accountId: String(name) } : {}) }),
                     type: "success",
                   };
                 } catch (error) {
@@ -294,13 +339,18 @@ export async function InkstonePlugin(input = {}, explicitOptions = {}) {
 
       async loader(getAuth) {
         const initial = await getAuth();
-        const apiKey = apiKeyOf(initial);
-        if (!apiKey) return {};
+        const apiKey = await ensureApiKey(initial);
         const options = readOptions();
         return {
           baseURL: baseURLOf(initial, options),
           apiKey,
-          fetch: (fetchInput, init) => gatewayFetch(fetchInput, init, { getAuth, readOptions, fetchImpl }),
+          fetch: (fetchInput, init) =>
+            gatewayFetch(fetchInput, init, {
+              getAuth,
+              readOptions,
+              fetchImpl,
+              refreshApiKey: async (force) => ensureApiKey(await getAuth(), { force }),
+            }),
         };
       },
 
@@ -335,9 +385,9 @@ export async function InkstonePlugin(input = {}, explicitOptions = {}) {
       id: ID,
       async models(provider, context = {}) {
         const previous = provider && typeof provider.models === "object" && provider.models ? provider.models : {};
-        const apiKey = apiKeyOf(context?.auth);
         const options = readOptions();
         const baseURL = context?.auth ? baseURLOf(context.auth, options) : options.baseURL;
+        const apiKey = context?.auth ? await ensureApiKey(context.auth) : "";
         if (!apiKey) return Object.keys(previous).length ? previous : fallbackCatalog(baseURL);
         try {
           return await listModels({

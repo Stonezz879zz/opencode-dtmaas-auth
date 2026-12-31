@@ -77,7 +77,7 @@ test("package exports Magpie/OpenCode 1.x and 2.x entry points correctly", async
   assert.equal(typeof DtmaasPlugin, "function");
   assert.equal(DtmaasDefault, DtmaasPlugin);
   assert.equal(DirectPlugin, DtmaasPlugin);
-  assert.deepEqual(Object.keys(opencode).sort(), ["AutoClawCnPlugin","AutoClawPlugin","BailianPlugin","CodeartsPlugin","DevecoPlugin","DtmaasPlugin","FreecodePlugin","InkstonePlugin","MegaseekPlugin","MiniMaxCodeGlobalPlugin","MiniMaxCodePlugin","PhanthycodePlugin","QiniuPlugin","QwenworkIntlPlugin","QwenworkPlugin","RaccoonPlugin","ScnetPlugin","SenseNovaPlugin","SybilPlugin","TokenhubPlugin","TraeCnPlugin","TraeGlobalPlugin","WorkBuddyAIPlugin","WorkBuddyPlugin","WpsLingxiPlugin","ZenFreePlugin","ZhipuPlugin","ZhipuQingyanPlugin"]);
+  assert.deepEqual(Object.keys(opencode).sort(), ["AutoClawCnPlugin","AutoClawPlugin","BailianPlugin","BosagentPlugin","CodeartsPlugin","DevecoPlugin","DtmaasPlugin","FreecodePlugin","InkstonePlugin","MegaseekPlugin","MiniMaxCodeGlobalPlugin","MiniMaxCodePlugin","PhanthycodePlugin","QiniuPlugin","QwenworkIntlPlugin","QwenworkPlugin","RaccoonPlugin","ScnetPlugin","SenseNovaPlugin","SybilPlugin","TokenhubPlugin","TraeCnPlugin","TraeGlobalPlugin","WorkBuddyAIPlugin","WorkBuddyPlugin","WpsLingxiPlugin","ZenFreePlugin","ZhipuPlugin","ZhipuQingyanPlugin"]);
   assert.equal("default" in opencode, false);
   assert.equal(typeof TokenhubPlugin, "function");
   assert.equal(typeof ZhipuPlugin, "function");
@@ -92,7 +92,7 @@ test("package exports Magpie/OpenCode 1.x and 2.x entry points correctly", async
 test("package.json follows the community plugin layout and metadata limits", () => {
   const pkg = packageJson();
   assert.equal(pkg.name, "opencode-llm-providers");
-  assert.equal(pkg.version, "0.10.2");
+  assert.equal(pkg.version, "0.10.3");
   assert.match(pkg.description, /大模型插件提供商/);
   assert.match(pkg.description, /TokenHub/);
   assert.match(pkg.magpie.summary.zh, /TokenHub/);

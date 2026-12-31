@@ -37,6 +37,7 @@ import {
 import { DevecoPlugin, _deveco } from "./src/vendors/deveco/index.mjs";
 import { PhanthycodePlugin, _phanthycode } from "./src/vendors/phanthycode/index.mjs";
 import { CodeartsPlugin, _codearts } from "./src/vendors/codearts/index.mjs";
+import { BosagentPlugin, _bosagent } from "./src/vendors/bosagent/index.mjs";
 
 export {
   DtmaasPlugin,
@@ -90,5 +91,7 @@ export {
   _phanthycode,
   CodeartsPlugin,
   _codearts,
+  BosagentPlugin,
+  _bosagent,
 };
 export default DtmaasPlugin;

@@ -1,10 +1,10 @@
 // Magpie and OpenCode 1.x entry: only plugin functions, because every
 // function export is treated as a plugin and non-function exports are refused.
-// One package serves 28 providers: dtmaas, tokenhub, zhipuai, zhipu-qingyan,
+// One package serves 29 providers: dtmaas, tokenhub, zhipuai, zhipu-qingyan,
 // bailian, megaseek, sybil, qwenwork, qwenwork-intl, sensenova, freecode,
 // scnet, wps-lingxi, trae-cn, trae-global, opencode-zen-free, qiniu,
 // minimax-code, minimax-code-global, inkstone, raccoon, autoclaw, autoclaw-cn,
-// workbuddy, workbuddy-ai, deveco, phanthycode and codearts.
+// workbuddy, workbuddy-ai, deveco, phanthycode, codearts and bosagent.
 export {
   DtmaasPlugin,
   TokenhubPlugin,
@@ -34,4 +34,5 @@ export {
   DevecoPlugin,
   PhanthycodePlugin,
   CodeartsPlugin,
+  BosagentPlugin,
 } from "./index.mjs";
