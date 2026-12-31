@@ -53,7 +53,7 @@
 
 > 结论：WorkBuddy 依赖厂商设备轮询、Trae 依赖 OAuth 回调；DTMaaS 控制台既无轮询接口也无 OAuth 回调，唯一可复用的会话是 AntCloud IAM Cookie，且关键 Cookie 为 HttpOnly。因此“拉起系统浏览器后自动获取 Cookie”必须通过浏览器调试协议读取，而不能只返回 `url` 让普通宿主打开默认浏览器。
 
-#### 1.3.2 工作区的 `packages/zhipu` 与社区检查
+#### 1.3.2 智谱套件（已合入 `src/vendors/zhipu/`）与社区检查
 
 - `opencode.mjs` 只导出函数、`opencode2.mjs` 与社区脚本字节一致、`config` 用 `??=`、`loader.fetch` 每次读 `getAuth()`、URL 固定、错误保留原文 + `X-Magpie-Sign-In`、`provider.models` 的 `magpie.fellBack`/`signIn: "expired"` 语义、假 `fetch` 测试全部沿用。
 - `magpie-community/plugins/scripts/check.mjs` 要求：`main` 只导出函数、`exports["."]` 默认 `{id, setup}`、`opencode2.mjs` 字节一致且三者都在 `files`、无静态模型时必须有 `provider.models`、`magpie.*` 长度限制。
@@ -498,7 +498,7 @@ sequenceDiagram
 ### 9.1 自动化测试
 
 ```powershell
-cd D:\Agent\插件\packages\dtmaas
+cd D:\Agent\插件\packages\opencode-llm-providers
 npm run check
 # 真实浏览器 CDP 测试（需本机已装 Chromium；会打开并自动关闭一个测试窗口）
 $env:DTMAAS_BROWSER_TEST="1"; npm run test:browser
@@ -583,7 +583,7 @@ Magpie 的插件分发分为官方注册表与第三方插件：
   - `@magpie-community/opencode-workbuddy-auth`（设备轮询）
   - `@magpie-community/opencode-trae-auth`（本地回环 OAuth 回调）
   - `@magpie-community/opencode-astudio-auth`（系统 Chromium + 临时 profile + CDP 捕获 Cookie）
-- 工作区参考：`packages/zhipu`
+- 工作区参考：`src/vendors/zhipu/`（原独立项目 `packages/zhipu` 已合入并删除）
 - DTMaaS 相关社区实现：`@maodao/magpie-dtmaas`、`dsh-antdigital-credits`
 - DTMaaS 官方文档：<https://maas.antdigital.com/dt-maas-docs>
   - 模型列表：<https://maas.antdigital.com/dt-maas-docs/get-model-list>

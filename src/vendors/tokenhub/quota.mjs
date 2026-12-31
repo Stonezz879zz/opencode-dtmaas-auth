@@ -282,7 +282,7 @@ async function settle(promise) {
  */
 export async function readUsage(
   getAuth,
-  { fetchImpl, readOptions, now = Date.now, signal, cache = new Map(), client } = {},
+  { fetchImpl, readOptions, now = Date.now, signal, cache = new Map(), client, withLock } = {},
 ) {
   let auth;
   try {
@@ -318,21 +318,28 @@ export async function readUsage(
   ].filter(Boolean);
 
   const loadCredential = async (force) => {
-    const state = await ensureTencentCloudCredential(
-      { oauth, cloud: storedCloud, site, portal: cloudCtx.portal, force },
-      { fetchImpl, timeoutMs: options.timeoutMs, signal, now: nowFn, cache },
-    );
-    if (state.changed) {
-      const nextMeta = {
-        ...meta,
-        site: meta.site ?? site,
-        region: meta.region ?? region,
-        oauth: state.oauth,
-        cloud: state.cloud,
-      };
-      await saveAuthMetadata(client, auth, nextMeta);
-    }
-    return state;
+    const run = async (targetAuth) => {
+      const target = isObject(targetAuth) ? targetAuth : auth;
+      const tOauth = oauthOf(target);
+      const tCloud = cloudOf(target);
+      const tMeta = isObject(target.metadata) ? target.metadata : {};
+      const state = await ensureTencentCloudCredential(
+        { oauth: tOauth, cloud: tCloud, site: siteOf(target, options), portal: cloudContextOf(target, options).portal, force },
+        { fetchImpl, timeoutMs: options.timeoutMs, signal, now: nowFn, cache },
+      );
+      if (state.changed) {
+        const nextMeta = {
+          ...tMeta,
+          site: tMeta.site ?? site,
+          region: tMeta.region ?? region,
+          oauth: state.oauth,
+          cloud: state.cloud,
+        };
+        await saveAuthMetadata(client, target, nextMeta);
+      }
+      return state;
+    };
+    return typeof withLock === "function" ? withLock(auth, run) : run(auth);
   };
 
   const runCalls = async (state) => {

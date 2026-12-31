@@ -524,3 +524,19 @@ test("provider.models uses the Coding Plan host and tags models", async () => {
   assert.equal(models["qwen3.7-plus"].api.url, CODING_BASE);
   assert.equal(fetchImpl.calls[0].auth, `Bearer ${TEST_PLAN_KEY}`);
 });
+
+test("阿里云百炼过滤 OCR 与决策模型等非对话模型", () => {
+  for (const id of ["decision-model", "qwen3.5-ocr", "qwen-vl-ocr", "qwen-vl-ocr-2025-11-20"]) {
+    const model = normalizeBailianModel(
+      { model: id, name: id, capabilities: ["VU"], features: [], provider: "qwen-domain-model" },
+      { baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1", options: {} },
+    );
+    assert.equal(model, null, `${id} should be filtered`);
+  }
+  const chat = normalizeBailianModel(
+    { model: "qwen4-max", name: "Qwen4-Max", capabilities: ["TG", "VU"], features: ["function-calling"] },
+    { baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1", options: {} },
+  );
+  assert.ok(chat);
+  assert.equal(chat.tool_call, true);
+});

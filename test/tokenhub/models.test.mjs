@@ -440,3 +440,18 @@ test("provider.models uses /plan/v3/models for personal plan keys and honours ho
   const after = await plugin.provider.models({ models: {} }, { auth: planAuth });
   assert.deepEqual(Object.keys(after), ["glm-5.3"]);
 });
+
+test("TokenHub 过滤视频生成与决策模型等非对话模型", () => {
+  for (const id of ["hunyuan-turbos-vision-video-20250728", "hy-decision-v0.1-flash", "qwen-ocr"]) {
+    const model = normalizeModel(
+      { id, object: "model", status: "online" },
+      { baseURL: "https://thcli-cn.tencentmaas.com/v1", options: {} },
+    );
+    assert.equal(model, null, `${id} should be filtered`);
+  }
+  const chat = normalizeModel(
+    { id: "deepseek-v4.1-flash-1214", object: "model", status: "online" },
+    { baseURL: "https://thcli-cn.tencentmaas.com/v1", options: {} },
+  );
+  assert.ok(chat);
+});

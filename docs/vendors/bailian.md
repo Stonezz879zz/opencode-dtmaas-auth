@@ -19,6 +19,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | **百炼 API Key（按量 / Coding Plan / Token Plan）** | API Key | `key` + `metadata.{loginMethod, apiKeyType, apiKeyTypeLabel, site, region, workspaceId?}` | 默认；无余额需求，或不需要阿里云 AccessKey |
 | 2 | **百炼 API Key + 阿里云 AccessKey（显示账户余额）** | API Key、AccessKey ID、AccessKey Secret | 方式一全部字段 + `loginMethod: "api-key+accesskey"` + `metadata.aliyunAccessKey.{accessKeyId, accessKeySecret}` | 希望在额度卡片显示阿里云账户可用额度/现金余额 |
+| 3 | **浏览器登录（自动获取控制台 Cookie）+ 手动 API Key** | API Key | 方式一全部字段 + `loginMethod: "browser"` + `metadata.consoleCookie` + `metadata.browserCookieDomain` | 需要拉起系统浏览器登录阿里云并自动保存控制台 Cookie；仍使用手动 API Key 推理 |
 
 ```powershell
 magpie plugin login bailian
@@ -36,6 +37,17 @@ magpie plugin login bailian
 - 其他 Key 默认在线校验：`GET {apiRoot}/api/v1/models?page_no=1&page_size=1`。只有明确的认证失败（HTTP 401 或 `InvalidApiKey` / `invalid_api_key`）才拒绝登录并提示「API Key 无效或与当前地域/站点不匹配」；网络错误、5xx、404 等不会阻止保存 Key。可用 `validate_key_on_login: false` 关闭在线校验。
 - 方式二只做本地校验（不额外调用 BSS；余额查询在 `auth.usage` 时进行）。AccessKey ID / Secret 只保存到本机 `plugin-auth.json` 的账号 metadata，只用于向配置的 BSS 地址发起 `QueryAccountBalance`，不会发往百炼推理地址，也不会写入日志或错误消息。
 
+### 方式三：浏览器登录（自动获取控制台 Cookie）+ 手动 API Key
+
+1. `magpie plugin login bailian` 选择方式 3，先填写已有百炼 API Key（默认按 `validate_key_on_login` 校验；网络/5xx 不阻塞）。
+2. 插件使用共享 `src/shared/browser.mjs` 拉起系统 Chromium（一次性临时 profile + 回环 DevTools 端口），打开 `https://bailian.console.aliyun.com`（`site=intl` 为 `https://modelstudio.console.alibabacloud.com`，可用 `browser_login_url` 覆盖）。
+3. 用户在浏览器完成阿里云登录；插件轮询该控制台域下的 Cookie，一旦发现 `login_aliyunid_ticket` / `login_aliyunid` / `login_aliyunid_pk` / `aliyun_session` / `login_current_pk` / `login_aliyunid_csrf` 之一即视为登录成功（匿名页面的 `acw_tc`、`aliyun_lang` 等不会误判）。
+4. 成功后关闭浏览器并删除临时 profile，返回 `{ type: "success", key, metadata }`：`metadata.consoleCookie` 为按登录页域名过滤后的 Cookie 头（含 `login_aliyunid_ticket`、`sec_token` 等），`browserCookieDomain` 为登录页主机名；超时、取消、浏览器关闭、新登录替换旧登录都会清理浏览器与 profile。
+
+为什么不能零输入自动获取 API Key：百炼新版 API Key 只在创建成功弹窗中完整显示一次，之后控制台只保留脱敏值，官方 FAQ 明确不提供明文回读；OpenAPI 的 `CreateApiKey` 需要阿里云 AccessKey 且返回的 `PlainApiKey` 也只展示一次。插件不逆向控制台 Key 接口、不读取剪贴板，因此浏览器登录自动捕获 Cookie，API Key 仍由用户填写一次（可在浏览器中创建后复制回来）。如果只需要推理，使用方式 1/2 即可；需要账户余额时可在方式 1/2 基础上另加 AccessKey。
+
+测试与验证：`test/bailian/browser.test.mjs`（5 项）覆盖方法声明、本地校验、捕获 `login_aliyunid_ticket` / `sec_token`、匿名 Cookie 超时、国际站与控制台地址覆盖、取消与新登录替换；隔离 Magpie 沙箱用本地模拟控制台页 + 真实 Chrome 验证 Cookie 被自动捕获并写入 `metadata.consoleCookie`。
+
 ### 保存的 metadata
 
 ```json
@@ -48,9 +60,13 @@ magpie plugin login bailian
   "aliyunAccessKey": {
     "accessKeyId": "LTAI...",
     "accessKeySecret": "..."
-  }
+  },
+  "consoleCookie": "login_aliyunid_ticket=...; sec_token=...",
+  "browserCookieDomain": "bailian.console.aliyun.com"
 }
 ```
+
+方式三没有 `aliyunAccessKey`，有 `consoleCookie` / `browserCookieDomain`；方式 1/2 没有 `consoleCookie`。
 
 - 配置了 `workspace_id` 时，metadata 还会保存 `workspaceId`，使该账号后续按业务空间专属域名解析（可在同一插件里同时保有北京默认空间与新加坡业务空间账号）。
 - `metadata.baseURL` / `metadata.codingBaseURL` 可选手动覆盖端点（优先于插件选项）。
@@ -217,6 +233,10 @@ GET https://business.aliyuncs.com/?Action=QueryAccountBalance
 | `bss_endpoint` / `bssEndpoint` | `https://business.aliyuncs.com`（`intl` 为 `https://business.ap-southeast-1.aliyuncs.com`） | 阿里云 BSS OpenAPI 地址，仅用于 `QueryAccountBalance` |
 | `timeout_ms` / `timeoutMs` | `20000`（1000–120000） | 模型列表/登录校验/BSS 余额查询的单次超时 |
 | `validate_key_on_login` / `validateKeyOnLogin` | `true` | 非 `sk-sp-` Key 登录时调用 `/api/v1/models` 轻量校验；仅认证失败拒绝，网络/5xx 不阻塞 |
+| `browser_login_url` / `browserLoginUrl` | `https://bailian.console.aliyun.com`（`site=intl` 为 `https://modelstudio.console.alibabacloud.com`） | 方式三打开的浏览器登录页（http(s) URL） |
+| `browser_path` / `browserPath` | `""`（自动查找） | 系统 Chromium 可执行文件；也可用环境变量 `BAILIAN_BROWSER_PATH` / `BAILIAN_BROWSER` / `MAGPIE_BROWSER_PATH` |
+| `browser_poll_ms` / `browserPollMs` | `1000`（50–10000） | 方式三轮询控制台 Cookie 的间隔 |
+| `browser_login_timeout_ms` / `browserLoginTimeoutMs` | `300000`（100–900000） | 方式三等待登录完成的时长 |
 | `include_non_chat` / `includeNonChat` | `false` | 同上方开关 |
 
 选项读取优先级：代码默认值 < `input.magpie.options` / `input.magpie.option`（对象、`options(provider)` 或 `option(provider, key)` 函数形态）< 插件第二参数 `options`。测试注入（非用户配置）：`fetchImpl`、`now`。
@@ -231,14 +251,15 @@ magpie plugin options bailian '{"workspace_id":"ws-xxxxxxxxxxxx","region":"beiji
 ## 7. 测试与验证
 
 ```powershell
-cd D:\Agent\插件\packages\dtmaas
-npm run test:bailian    # 45 项
-npm test                # 全包 294 项：293 通过、1 项 DTMaaS 真实浏览器测试跳过
+cd D:\Agent\插件\packages\opencode-llm-providers
+npm run test:bailian    # 50 项
+npm test                # 全包 310 项：309 通过、1 项 DTMaaS 真实浏览器测试跳过
 ```
 
 | 文件 | 覆盖内容 |
 | --- | --- |
-| `test/bailian/plugin.test.mjs`（13） | 导出五个插件函数、包元数据、config、两种登录方式声明与本地校验、在线校验与网络容错、选项热读取、站点/地域/业务空间端点推导、URL 固定、loader、空态 `provider.models` |
+| `test/bailian/plugin.test.mjs`（13） | 导出五个插件函数、包元数据、config、三种登录方式声明与本地校验、在线校验与网络容错、选项热读取、站点/地域/业务空间端点推导、URL 固定、loader、空态 `provider.models` |
+| `test/bailian/browser.test.mjs`（5） | 方式三浏览器登录：方法声明与本地校验、拉起控制台并捕获 `login_aliyunid_ticket`、匿名 Cookie 超时、国际站/自定义登录页与取消、新登录替换旧登录 |
 | `test/bailian/models.test.mjs`（11） | 官方 `/api/v1/models` 分页与错误分类、Coding `/v1/models`、字段映射（limits/模态/features/capabilities）、非对话过滤、内置目录补全认知、`listModelsForAccount` 策略与回退、`provider.models` 失败标记 |
 | `test/bailian/quota.test.mjs`（9） | 阿里云 RPC 签名官方向量、BSS `QueryAccountBalance` 请求/解析/错误分类、金额与窗口映射、仅 Key 指引、Coding Plan 窗口、AK 余额与 Coding Plan 组合、BSS 失败不误删 API Key、脱敏 |
 | `test/bailian/gateway.test.mjs`（9） | 请求头清洗、模型前缀与请求体映射、OpenAI/DashScope 两套错误体分类、响应透传、URL 固定、流式、标准/Coding 基础地址切换、错误与取消 |
@@ -263,6 +284,7 @@ npm test                # 全包 294 项：293 通过、1 项 DTMaaS 真实浏�
 - **没有 API Key 级额度接口**：百炼 `sk-` Key 无法查询余额、免费额度或 Coding Plan 实时余量；插件只展示 Coding Plan 规则说明（`aside`）与可选的阿里云账户余额（BSS）。免费额度、Coding Plan 实时余量仍以百炼控制台为准。
 - **BSS 余额的适用范围**：`QueryAccountBalance` 需要阿里云 AccessKey（`bss:DescribeAcccount`），部分账号类型（如某些 RAM/生态账号）会返回 `NotApplicable`，官方要求主账号 AK；余额为阿里云账号级资金，不含代金券/储值卡，可能被其他云产品共同消耗，因此不参与 Magpie 路由。
 - **AccessKey 存储**：AccessKey Secret 以明文保存在本机 `plugin-auth.json` 的账号 metadata（Magpie 维护权限 600），请使用最小权限的只读 RAM 用户；插件不会将其发往百炼推理端点。
+- **浏览器登录需要 API Key**：方式三会拉起系统 Chromium 捕获控制台 Cookie，但百炼新版 API Key 无法回读，仍需先填写已有 API Key；如找不到浏览器可改用方式 1/2。阿里云登录 Cookie 名称可能随登录策略调整，若自动检测超时请在浏览器中完成登录或改用方式 1/2/手动 API Key。
 - **在线校验的边界**：Coding/Token Plan Key（`sk-sp-`）登录时不做在线校验（Coding 的 `/v1/models` 是公开接口，Token Plan 网关因套餐而异）；普通 Key 只把明确的 401/InvalidApiKey 当作无效，跨地域或权限不足的 403 可能到实际调用/刷新模型时才会暴露。
 - **模型元数据**：官方 `/api/v1/models` 的字段以 2026-12 文档与实测为准（`model_info`、`inference_metadata`、`features`、`capabilities`）；若字段变化，解析会保守回落到默认值或静态目录。Coding Plan 的 `/v1/models` 没有上下文/输出限制元数据，静态目录中未给出输出上限的模型使用默认 `8192`（保守上限，可能低于模型真实最大输出）。
 - **价格**：`prices` 的单位为人民币/百万 Token、按张或按次，未写入 Magpie 的美元 `cost`，费用显示为 0；实际扣费以阿里云账单为准。
@@ -270,3 +292,7 @@ npm test                # 全包 294 项：293 通过、1 项 DTMaaS 真实浏�
 - **协议范围**：模型统一以 `@ai-sdk/openai-compatible`（Chat Completions）暴露；`loader.fetch` 可转发 `/responses`、`/messages`、`/apps/anthropic` 等路径，但未声明 Anthropic/Responses 专属 SDK 与能力矩阵（例如 Anthropic 路径需要 `x-api-key` 头时本插件仍统一使用 `Authorization: Bearer`，百炼 Coding 网关是否接受 Bearer 需以实际为准）。
 - **地域与域名**：东京、法兰克福地域没有旧版公共域名，必须配置 `workspace_id` 或 `base_url`；百炼官方同时存在 `dashscope.aliyuncs.com` 旧域名与 `{WorkspaceId}.{region}.maas.aliyuncs.com` 新域名，推荐使用业务空间专属域名。
 - **多账号**：同一插件可保存多个百炼账号（API Key 登录不带 `accountId`，Magpie 按 Key 区分）；每个账号登录后会记录其 `site` / `region` / `workspaceId`，在未显式覆盖 `base_url` 的情况下按账号自身地域解析端点。全局设置 `base_url` 会覆盖所有百炼账号。
+
+## 非对话模型过滤（2026-12-30）
+
+百炼实时目录中的 `decision-model`（决策模型）与 `qwen3.5-ocr` / `qwen-vl-ocr*`（OCR 模型）会以 `TG/VU` 能力混入聊天列表；`isKnownNonChat()` 新增 OCR / decision 识别规则，真机目录由 136 降为 132 个纯对话模型。

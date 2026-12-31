@@ -399,19 +399,32 @@ function pluginOptions(base) {
   };
 }
 
-async function openBrowserFlow(flow) {
-  // The host (Magpie) opens flow.url; the mock OAuth portal redirects to the
-  // plugin's loopback callback, which exchanges the temp credential.
-  assert.match(flow.url, /^http:\/\/127\.0\.0\.1:\d+\/oauth\/authorize\?/);
+function mockOAuthBrowserLauncher() {
+  // Simulates the system browser launched by the plugin: open the OAuth
+  // authorize URL, follow the portal redirect to the loopback callback, then
+  // expose Tencent Cloud cookies like CDP Storage.getCookies would.
+  return async ({ loginUrl }) => {
+    assert.equal(loginUrl.startsWith("http://127.0.0.1:"), true);
+    assert.equal(loginUrl.includes("/oauth/authorize?"), true);
+    const portal = await fetch(loginUrl, { redirect: "manual" });
+    assert.equal(portal.status, 302);
+    const loopback = portal.headers.get("location");
+    assert.equal(loopback.startsWith("http://localhost:"), true);
+    const callbackResponse = await fetch(loopback, { redirect: "manual" });
+    assert.equal(callbackResponse.status === 302 || callbackResponse.status === 400, true);
+    return {
+      cookies: async () => [{ name: "skey", value: "mock-tencent-skey", domain: "127.0.0.1", path: "/", expires: 4_102_444_800 }],
+      isAlive: () => true,
+      close: async () => {},
+    };
+  };
+}
+
+function assertBrowserFlow(flow) {
+  assert.equal(flow.url, "");
+  assert.equal(flow.opened, true);
   assert.equal(flow.method, "auto");
   assert.match(flow.instructions, /腾讯云/);
-  const portal = await fetch(flow.url, { redirect: "manual" });
-  assert.equal(portal.status, 302);
-  const loopback = portal.headers.get("location");
-  assert.match(loopback, /^http:\/\/localhost:\d+\/\?/);
-  const callbackResponse = await fetch(loopback, { redirect: "manual" });
-  assert.equal(callbackResponse.status, 302);
-  return { loopback, callbackResponse };
 }
 
 function cloudActions(requests) {
@@ -429,16 +442,17 @@ test("end-to-end: OAuth login discovers a personal Token Plan key, reads credits
         },
       },
     };
-    const plugin = await TokenhubPlugin({ client }, { fetchImpl: fetch, ...pluginOptions(backend.base) });
+    const plugin = await TokenhubPlugin({ client }, { fetchImpl: fetch, browserLauncher: mockOAuthBrowserLauncher(), ...pluginOptions(backend.base) });
 
     // 1. Zero-input browser login: auth URL -> loopback callback -> temp credential -> key discovery.
     const flow = await plugin.auth.methods[0].authorize(undefined, {});
-    await openBrowserFlow(flow);
+    assertBrowserFlow(flow);
     const signIn = await flow.callback();
     assert.equal(signIn.type, "success");
     assert.equal(signIn.key, TEST_PLAN_KEY);
     assert.equal(signIn.accountId, UIN);
     assert.equal(signIn.metadata.loginMethod, "browser");
+    assert.equal(signIn.metadata.consoleCookie, "skey=mock-tencent-skey");
     assert.equal(signIn.metadata.site, "cn");
     assert.equal(signIn.metadata.region, "gz");
     assert.equal(signIn.metadata.apiKeyType, "personal_plan");
@@ -638,11 +652,11 @@ test("end-to-end: manual API key + OAuth login reads key quota and models; key-o
   backend.state.personalPlan = false;
   backend.state.planKey = false;
   try {
-    const plugin = await TokenhubPlugin({}, { fetchImpl: fetch, ...pluginOptions(backend.base) });
+    const plugin = await TokenhubPlugin({}, { fetchImpl: fetch, browserLauncher: mockOAuthBrowserLauncher(), ...pluginOptions(backend.base) });
 
     // Method 2: browser login + user-supplied API key (no key discovery calls).
     const flow = await plugin.auth.methods[1].authorize({ apiKey: TEST_KEY }, {});
-    await openBrowserFlow(flow);
+    assertBrowserFlow(flow);
     const signIn = await flow.callback();
     assert.equal(signIn.type, "success");
     assert.equal(signIn.key, TEST_KEY);
@@ -738,9 +752,9 @@ test("end-to-end: auto-discovery falls back to a standard TokenHub API key when 
   backend.state.personalPlan = false;
   backend.state.planKey = false;
   try {
-    const plugin = await TokenhubPlugin({}, { fetchImpl: fetch, ...pluginOptions(backend.base) });
+    const plugin = await TokenhubPlugin({}, { fetchImpl: fetch, browserLauncher: mockOAuthBrowserLauncher(), ...pluginOptions(backend.base) });
     const flow = await plugin.auth.methods[0].authorize(undefined, {});
-    await openBrowserFlow(flow);
+    assertBrowserFlow(flow);
     const signIn = await flow.callback();
     assert.equal(signIn.type, "success");
     assert.equal(signIn.key, TEST_KEY);
@@ -782,9 +796,9 @@ test("end-to-end: login fails cleanly with guidance when no active API key exist
   backend.state.planKey = false;
   backend.state.keys = [];
   try {
-    const plugin = await TokenhubPlugin({}, { fetchImpl: fetch, ...pluginOptions(backend.base) });
+    const plugin = await TokenhubPlugin({}, { fetchImpl: fetch, browserLauncher: mockOAuthBrowserLauncher(), ...pluginOptions(backend.base) });
     const flow = await plugin.auth.methods[0].authorize(undefined, {});
-    await openBrowserFlow(flow);
+    assertBrowserFlow(flow);
     const signIn = await flow.callback();
     assert.equal(signIn.type, "failed");
     assert.match(signIn.error, /未在 TokenHub 控制台找到已启用/);
@@ -800,12 +814,9 @@ test("end-to-end: temp credential exchange failures return a failed login withou
   const backend = await startMockBackend();
   backend.state.tempError = true;
   try {
-    const plugin = await TokenhubPlugin({}, { fetchImpl: fetch, ...pluginOptions(backend.base) });
+    const plugin = await TokenhubPlugin({}, { fetchImpl: fetch, browserLauncher: mockOAuthBrowserLauncher(), ...pluginOptions(backend.base) });
     const flow = await plugin.auth.methods[0].authorize(undefined, {});
-    const portal = await fetch(flow.url, { redirect: "manual" });
-    const loopback = portal.headers.get("location");
-    const callbackResponse = await fetch(loopback, { redirect: "manual" });
-    assert.equal(callbackResponse.status, 400);
+    assertBrowserFlow(flow);
     const signIn = await flow.callback();
     assert.equal(signIn.type, "failed");
     assert.match(signIn.error, /access token|登录失败|腾讯云登录服务/);

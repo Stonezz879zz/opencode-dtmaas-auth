@@ -37,6 +37,7 @@ const OPTION_ALIASES = Object.freeze({
   apiRegion: ["apiRegion", "api_region"],
   camEndpoint: ["camEndpoint", "cam_endpoint"],
   timeoutMs: ["timeoutMs", "timeout_ms"],
+  browserPath: ["browserPath", "browser_path"],
   loginTimeoutMs: ["loginTimeoutMs", "login_timeout_ms", "browserLoginTimeoutMs", "browser_login_timeout_ms"],
   useControlPlaneModels: ["useControlPlaneModels", "use_control_plane_models"],
   showUsageStats: ["showUsageStats", "show_usage_stats"],
@@ -176,6 +177,8 @@ export function normalizeOptions(raw = {}) {
   if (typeof landingRaw === "string" && landingRaw.trim()) {
     oauthOverrides.landingUrl = normalizeBaseURL(landingRaw, "OAuth 落地页", defaultPortal.landingUrl);
   }
+  const rawBrowserPath = firstDefined(raw, OPTION_ALIASES.browserPath);
+  const browserPath = typeof rawBrowserPath === "string" ? rawBrowserPath.trim() : "";
 
   const options = {
     site,
@@ -195,6 +198,7 @@ export function normalizeOptions(raw = {}) {
     camEndpoint,
     timeoutMs,
     loginTimeoutMs,
+    browserPath,
     useControlPlaneModels: bool("useControlPlaneModels", DEFAULT_OPTIONS.useControlPlaneModels),
     showUsageStats: bool("showUsageStats", DEFAULT_OPTIONS.showUsageStats),
     includePreOffline: bool("includePreOffline", DEFAULT_OPTIONS.includePreOffline),

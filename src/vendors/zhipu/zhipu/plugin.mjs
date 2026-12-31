@@ -3,6 +3,7 @@
 import {
   AUTH_CODES,
   BASE,
+  BROWSER_LOGIN_URL,
   CONSOLE_BASE,
   DEFAULT_MODEL,
   DEFAULT_TIMEOUT_MS,
@@ -38,13 +39,42 @@ import {
   resolveTargetURL,
 } from "./gateway.mjs";
 import { deriveConsoleBase, readZhipuUsage } from "./quota.mjs";
+import {
+  cookieValueOf,
+  startBrowserLoginFlow,
+} from "../../../shared/browser.mjs";
 
 const OPTION_ALIASES = {
   baseURL: ["baseURL", "baseUrl", "base_url"],
   consoleURL: ["consoleURL", "consoleUrl", "console_url"],
+  browserLoginUrl: ["browserLoginUrl", "browser_login_url"],
+  browserPath: ["browserPath", "browser_path"],
+  browserPollMs: ["browserPollMs", "browser_poll_ms"],
+  browserLoginTimeoutMs: ["browserLoginTimeoutMs", "browser_login_timeout_ms"],
   timeoutMs: ["timeoutMs", "timeout_ms"],
   validateKeyOnLogin: ["validateKeyOnLogin", "validate_key_on_login"],
 };
+
+const BROWSER_COOKIE_URL = "https://bigmodel.cn";
+const BROWSER_COOKIE_NAME = "bigmodel_token_production";
+const BROWSER_LOGIN_TIMEOUT_MS = 300_000;
+const BROWSER_POLL_MS = 1_000;
+
+function decodeJwtPayload(token) {
+  const parts = String(token ?? "").split(".");
+  if (parts.length < 2) return null;
+  try {
+    const padded = parts[1].replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(parts[1].length / 4) * 4, "=");
+    return JSON.parse(Buffer.from(padded, "base64").toString("utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function webTokenExpired(token, now = Date.now()) {
+  const exp = Number(decodeJwtPayload(token)?.exp);
+  return Number.isFinite(exp) && exp > 0 && exp * 1000 <= now;
+}
 
 export function normalizeZhipuOptions(raw = {}) {
   const baseURL = normalizeBaseURL(
@@ -64,10 +94,33 @@ export function normalizeZhipuOptions(raw = {}) {
     DEFAULT_TIMEOUT_MS,
   );
   const validateValue = firstDefined(raw, OPTION_ALIASES.validateKeyOnLogin);
+  const browserLoginUrl = normalizeBaseURL(
+    firstDefined(raw, OPTION_ALIASES.browserLoginUrl),
+    "智谱浏览器登录页",
+    BROWSER_LOGIN_URL,
+  );
+  const rawBrowserPath = firstDefined(raw, OPTION_ALIASES.browserPath);
+  const browserPath = typeof rawBrowserPath === "string" ? rawBrowserPath.trim() : "";
+  const browserPollMs = clampNumber(
+    firstDefined(raw, OPTION_ALIASES.browserPollMs),
+    50,
+    10_000,
+    BROWSER_POLL_MS,
+  );
+  const browserLoginTimeoutMs = clampNumber(
+    firstDefined(raw, OPTION_ALIASES.browserLoginTimeoutMs),
+    100,
+    900_000,
+    BROWSER_LOGIN_TIMEOUT_MS,
+  );
   return {
     baseURL,
     consoleURL: consoleOverride,
     consoleURLExplicit: Boolean(consoleOverride),
+    browserLoginUrl,
+    browserPath,
+    browserPollMs,
+    browserLoginTimeoutMs,
     timeoutMs,
     validateKeyOnLogin: validateValue !== false,
   };
@@ -184,6 +237,8 @@ export function createPlugin(explicitOptions, input) {
   const configuredBaseURL = options.baseURL;
   const fetchImpl = explicitOptions?.fetchImpl ?? globalThis.fetch;
   if (typeof fetchImpl !== "function") throw new Error("智谱开放平台插件需要一个 fetch 实现");
+  const browserLauncher = typeof explicitOptions?.browserLauncher === "function" ? explicitOptions.browserLauncher : undefined;
+  let activeBrowserLogin = null;
 
   async function send(inputArg, init, key, baseURL) {
     let parsed;
@@ -291,6 +346,113 @@ export function createPlugin(explicitOptions, input) {
               }
             }
             return { type: "success", key, metadata: {} };
+          },
+        },
+        {
+          type: "oauth",
+          label: "浏览器登录（自动获取 Cookie）+ 手动 API Key",
+          prompts: [
+            {
+              type: "password",
+              key: "token",
+              message: "智谱 API Key",
+              placeholder: "先填写已有 API Key；随后在浏览器中登录 bigmodel.cn，插件自动捕获登录 Cookie",
+              validate: (value) => apiKeyProblem(String(value ?? "").trim()) || undefined,
+            },
+          ],
+          async authorize(inputs, context = {}) {
+            const key = extractApiKey(inputs);
+            const problem = apiKeyProblem(key);
+            if (problem) return { type: "failed", error: problem };
+            if (options.validateKeyOnLogin) {
+              try {
+                const verdict = await validateApiKey(key, {
+                  baseURL: configuredBaseURL,
+                  fetchImpl,
+                  timeoutMs: options.timeoutMs,
+                  signal: context?.signal,
+                });
+                if (!verdict.valid) return { type: "failed", error: verdict.message };
+              } catch (error) {
+                if (isAbort(error)) return { type: "failed", error: "登录已取消。" };
+                // 校验过程自身异常不阻止保存有效 Key。
+              }
+            }
+            if (activeBrowserLogin) activeBrowserLogin.cancel();
+            let browserCookieURL = BROWSER_COOKIE_URL;
+            try {
+              browserCookieURL = new URL(options.browserLoginUrl).origin;
+            } catch {
+              // keep default bigmodel.cn
+            }
+            const flow = startBrowserLoginFlow({
+              loginUrl: options.browserLoginUrl,
+              cookieURL: browserCookieURL,
+              timeoutMs: options.browserLoginTimeoutMs,
+              pollMs: options.browserPollMs,
+              label: "智谱开放平台",
+              signal: context?.signal,
+              ...(browserLauncher ? { browserLauncher } : {}),
+              browserPath: options.browserPath,
+              env: explicitOptions?.env,
+              platform: explicitOptions?.platform,
+              launcherOptions: {
+                ...(explicitOptions?.launcherOptions ?? {}),
+                envVars: ["ZHIPU_BROWSER_PATH", "ZHIPU_BROWSER", "MAGPIE_BROWSER_PATH"],
+                profilePrefix: "magpie-zhipu-ai-login-",
+                guidance:
+                  "请安装 Chrome / Edge / Chromium / Brave，或通过 browser_path / ZHIPU_BROWSER_PATH 指定浏览器，也可以改用「智谱开放平台 API Key」登录。",
+              },
+              validate: ({ cookies }) => {
+                const raw = cookieValueOf(cookies, BROWSER_COOKIE_NAME, browserCookieURL);
+                const token = raw.replace(/^Bearer\s+/i, "").trim();
+                if (!token) return { type: "failed", error: "等待登录完成（尚未捕获 bigmodel_token_production Cookie）。" };
+                if (webTokenExpired(token)) return { type: "failed", error: "登录态已过期，请在浏览器中重新登录。" };
+                return { type: "success", token };
+              },
+            });
+            activeBrowserLogin = flow;
+            const clear = () => {
+              if (activeBrowserLogin === flow) activeBrowserLogin = null;
+            };
+            flow.promise.then(clear, clear);
+            return {
+              url: "",
+              opened: true,
+              method: "auto",
+              instructions:
+                "已在浏览器打开智谱开放平台 API Key 页面。请完成登录；插件会自动捕获 bigmodel_token_production 登录 Cookie，成功后关闭浏览器窗口。" +
+                "开放平台列表不显示完整 API Key，因此仍使用上一步填写的已有 API Key。",
+              async callback(_code, { signal } = {}) {
+                let canceled = Boolean(signal?.aborted);
+                const cancel = () => {
+                  canceled = true;
+                  flow.cancel();
+                };
+                if (signal?.aborted) cancel();
+                else signal?.addEventListener?.("abort", cancel, { once: true });
+                try {
+                  const result = await flow.promise;
+                  if (canceled || signal?.aborted) return { type: "failed", error: "登录已取消。" };
+                  return {
+                    type: "success",
+                    key,
+                    metadata: {
+                      loginMethod: "browser",
+                      consoleCookie: result.cookieHeader,
+                      browserCookieDomain: new URL(browserCookieURL).hostname,
+                    },
+                  };
+                } catch (error) {
+                  if (canceled || signal?.aborted || error?.name === "AbortError") {
+                    return { type: "failed", error: "登录已取消。" };
+                  }
+                  return { type: "failed", error: sanitizeMessage(error?.message ?? error, [key], 500) };
+                } finally {
+                  signal?.removeEventListener?.("abort", cancel);
+                }
+              },
+            };
           },
         },
       ],

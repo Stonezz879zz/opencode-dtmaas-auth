@@ -167,6 +167,8 @@ const NON_CHAT_ID_PATTERNS = [
   /^yt-video/i,
   /^wand-vega-/i,
   /^(kl|vd)-video-/i,
+  /-vision-video([-_.]|$)/i,
+  /(^|[-_/])(decision|ocr)([-_/]|$)/i,
   /(^|[-_/])(text-to-speech|speech|tts|asr|music-generation|voice-clone)([-_/]|$)/i,
 ];
 

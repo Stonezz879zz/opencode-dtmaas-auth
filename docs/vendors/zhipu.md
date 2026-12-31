@@ -1,15 +1,15 @@
 # 智谱开放平台 / 智谱清言（多厂商插件包内的 `zhipu` 供应商套件）
 
-> 本文原为独立包 `opencode-zhipu-auth` 的说明。`0.3.0` 起智谱实现已合入多厂商包 `opencode-llm-providers`（原 `opencode-dtmaas-auth`）的 `src/vendors/zhipu/`，提供 `zhipuai`（智谱开放平台）与 `zhipu-qingyan`（智谱清言网页版）两个 provider；provider id、模型前缀与 `plugin-auth.json` 账号数据保持不变。安装统一使用多厂商包（本地 `packages/dtmaas`，或发布后的统一包名），多厂商总览见 [README.md](../../README.md)，架构见 [DEVELOPMENT.md](../DEVELOPMENT.md)。
+> 本文原为独立包 `opencode-zhipu-auth` 的说明。`0.3.0` 起智谱实现已合入多厂商包 `opencode-llm-providers`（原 `opencode-dtmaas-auth`）的 `src/vendors/zhipu/`，提供 `zhipuai`（智谱开放平台）与 `zhipu-qingyan`（智谱清言网页版）两个 provider；provider id、模型前缀与 `plugin-auth.json` 账号数据保持不变。安装统一使用多厂商包（本地 `packages/opencode-llm-providers`，或发布后的统一包名），多厂商总览见 [README.md](../../README.md)，架构见 [DEVELOPMENT.md](../DEVELOPMENT.md)。
 
 把智谱的 GLM 模型接入 Magpie（以及 OpenCode）的供应商插件。插件同时提供两个互相独立的供应商，模型分别以 `zhipuai/<model>` 和 `zhipu-qingyan/<model>` 形式出现：
 
 | 供应商 id | 登录方式 | 消耗的额度 | 接口 |
 | --- | --- | --- | --- |
-| `zhipuai` | 智谱开放平台 API Key | 开放平台 API 额度 / GLM Coding Plan | `https://open.bigmodel.cn/api/paas/v4`（OpenAI 兼容，官方公开） |
+| `zhipuai` | 智谱开放平台 API Key；浏览器登录（自动获取 Cookie）+ 手动 API Key | 开放平台 API 额度 / GLM Coding Plan | `https://open.bigmodel.cn/api/paas/v4`（OpenAI 兼容，官方公开） |
 | `zhipu-qingyan` | 智谱清言网页版账号（浏览器登录或粘贴 Cookie / refresh_token） | 清言账号的网页版积分 | `https://chatglm.cn` 消费端网页版接口（非公开协议，见下方声明） |
 
-包名：`opencode-zhipu-auth`（npm / GitHub：<https://github.com/Stonezz879zz/opencode-zhipu-auth>；本地目录：`D:\Agent\插件\packages\zhipu`）。本包为第三方非官方插件，在 Magpie 插件市场「Unofficial」分组展示。
+包名：统一包 `opencode-llm-providers`（本地目录：`D:\Agent\插件\packages\opencode-llm-providers`；智谱代码位于 `src/vendors/zhipu/`）。原独立包 `opencode-zhipu-auth`（GitHub：<https://github.com/Stonezz879zz/opencode-zhipu-auth>）已停止更新并从工作区删除，仅保留其上游 MIT 许可声明。插件为第三方非官方实现，在 Magpie 插件市场「Unofficial」分组展示。
 
 > `zhipu-qingyan` 使用的是清言消费端网页版的非公开接口，不是智谱开放平台 API。
 > 接口、签名、设备校验与风控规则可能随时变化；使用非官方接口也可能违反服务条款并带来账号风险。
@@ -19,25 +19,21 @@
 
 ## 安装与本地重载
 
-从 npm / Magpie 插件市场安装：
+从 npm / Magpie 插件市场安装统一包：
 
 ```powershell
-magpie plugin add opencode-zhipu-auth
+magpie plugin add opencode-llm-providers
 magpie plugin list --json
-```
-
-或从 GitHub 安装：
-
-```powershell
-magpie plugin add github:Stonezz879zz/opencode-zhipu-auth
 ```
 
 本地目录加载（当前工作区）：
 
 ```powershell
-magpie plugin add D:\Agent\插件\packages\zhipu
+magpie plugin add D:\Agent\插件\packages\opencode-llm-providers
 magpie plugin list --json
 ```
+
+原独立包 `opencode-zhipu-auth` 已停止更新，请勿再从 npm / GitHub 安装旧包（会与统一包的同名 provider 冲突）。
 
 安装后 `magpie plugin list` 会列出两个供应商：
 
@@ -48,7 +44,7 @@ magpie plugin list --json
 
 ## 本次重做修复的问题
 
-旧版 `packages/zhipu` 存在以下核心问题，本次已重写并补齐：
+合并前的独立包 `opencode-zhipu-auth` 存在以下核心问题，重做时已修复并补齐：
 
 1. **积分单位错误**：旧版把 `member_info.left_score` 除以 100 显示（2000 分显示成 20 积分）。清言当前网页端直接以 `left_score` 作为「积分」展示，每日签到也直接把 `score` 加到 `left_score` 上；新版按原始积分显示与路由。
 2. **浏览器登录把访客 Cookie 当登录态**：清言新旧网页在未登录时就会下发访客 `chatglm_refresh_token`（JWT 中 `is_guest: true`）。旧版轮询到任意 `chatglm_refresh_token` 就立即校验，结果马上以「访客账号」失败。新版解析 JWT 声明跳过访客令牌，继续等待真实账号登录完成。
@@ -257,6 +253,19 @@ magpie plugin login zhipuai
 - 默认尝试 `GET {baseURL}/models` 做轻量校验：只在明确的认证失败（HTTP 401 或业务码 401/1000–1005）时提示「API Key 无效或已过期」；网络错误、404 或其他响应不阻塞保存
 - 可用 `validate_key_on_login: false` 关闭在线校验
 
+### 浏览器登录（自动获取 Cookie）+ 手动 API Key
+
+除纯 API Key 登录外，`zhipuai` 新增浏览器登录方式：
+
+1. `magpie plugin login zhipuai` 选择「浏览器登录（自动获取 Cookie）+ 手动 API Key」，先填写已有 API Key（遵循 `validate_key_on_login` 校验）。
+2. 插件使用共享的 `src/shared/browser.mjs` 拉起系统 Chromium（Chrome / Edge / Chromium / Brave）的一次性临时 profile，打开 `https://bigmodel.cn/usercenter/proj-mgmt/apikeys`（可用 `browser_login_url` 覆盖）。
+3. 用户在浏览器完成登录后，插件通过 CDP `Storage.getCookies` 轮询 `bigmodel_token_production` Cookie，并解析其中的 JWT `exp`，过期登录态会继续等待而不是误保存。
+4. 捕获成功后关闭浏览器、删除临时 profile，返回 `{ type: "success", key, metadata: { loginMethod: "browser", consoleCookie, browserCookieDomain } }`；失败、超时、取消或新登录替换旧登录时同样会关闭浏览器并清理 profile。
+
+为什么还要填写 API Key：智谱开放平台 API Key 列表只显示打码值（如 `6eb6...Xs5I`），官方没有提供可回读完整 Key 的接口，完整密钥只在创建时展示一次或通过复制按钮写入剪贴板。插件不读取系统剪贴板，因此浏览器登录负责自动获取并保存登录 Cookie，API Key 仍需手动提供一次；没有 API Key 需求时继续使用方式一「智谱开放平台 API Key」即可。
+
+测试与验证：`test/zhipu/browser.test.mjs`（5 项）覆盖方法声明、本地校验、拉起页面、捕获 Cookie、过期 JWT 超时、取消与新登录替换旧登录；隔离 Magpie 沙箱中用本地模拟控制台页面 + 真实 Chrome 验证 `bigmodel_token_production` 被自动捕获并写入 `plugin-auth.json` 的 `metadata.consoleCookie`。
+
 ### 模型与请求映射
 
 基础地址：`https://open.bigmodel.cn/api/paas/v4`（可通过 `base_url` 或账号 `metadata.baseURL` 覆盖，但 scheme/host/基础路径始终固定为配置值，避免把 Key 转发到调用方地址）。
@@ -312,9 +321,11 @@ magpie plugin options zhipu '{"use_live_models": true, "auto_delete_conversation
 | --- | --- | --- |
 | `base_url` / `baseURL` | 网页版 `https://chatglm.cn`；开放平台 `https://open.bigmodel.cn/api/paas/v4` | 接口基地址；必须 `https://`（本机回环允许 `http://`），不带账号密码、查询串或片段 |
 | `console_url` / `consoleURL` | 由 `base_url` 的 origin 推导 | 仅 `zhipuai`：额度查询使用的控制台地址；也可用账号 `metadata.consoleURL` 覆盖 |
+| `browser_login_url` / `browserLoginUrl` | `https://bigmodel.cn/usercenter/proj-mgmt/apikeys` | `zhipuai` 浏览器登录页（必须是 http(s) URL；也可用于指向本地/代理模拟页） |
+| `browser_poll_ms` / `browserPollMs` | `1000`（50–10000） | `zhipuai` 浏览器登录轮询 Cookie 的间隔 |
 | `timeout_ms` / `timeoutMs` | `20000` | 刷新、模型、额度、签到、非流式请求的超时（1000–120000ms） |
-| `browser_path` / `browserPath` | `""`（自动查找） | 系统 Chromium 可执行文件；也可用环境变量 `ZHIPU_BROWSER_PATH` / `ZHIPU_BROWSER` |
-| `browser_login_timeout_ms` / `browserLoginTimeoutMs` | `300000`（5 分钟） | 浏览器登录等待时长（30000–900000ms） |
+| `browser_path` / `browserPath` | `""`（自动查找） | 系统 Chromium 可执行文件（`zhipuai` 与 `zhipu-qingyan` 共用）；也可用环境变量 `ZHIPU_BROWSER_PATH` / `ZHIPU_BROWSER` |
+| `browser_login_timeout_ms` / `browserLoginTimeoutMs` | `300000`（5 分钟） | 浏览器登录等待时长（`zhipuai` 支持 100–900000ms，`zhipu-qingyan` 支持 30000–900000ms） |
 | `browser_poll_ms` / `browserPollMs` | `1000` | 读取浏览器 Cookie 的轮询间隔（250–10000ms） |
 | `validate_key_on_login` | `true` | `zhipuai` 登录时在线校验 API Key |
 
@@ -323,8 +334,8 @@ magpie plugin options zhipu '{"use_live_models": true, "auto_delete_conversation
 ## 测试与验证
 
 ```powershell
-cd D:\Agent\插件\packages\zhipu
-npm test
+cd D:\Agent\插件\packages\opencode-llm-providers
+npm run test:zhipu
 npm run check
 ```
 
@@ -343,7 +354,7 @@ npm run check
   - 未登录网页会立即下发访客 `chatglm_refresh_token`（JWT `is_guest: true`），新版浏览器登录轮询会跳过它；
   - Agent 模型线上探测（访客账号）：`agent-glm-5.3` 请求 `/chatglm/agent-api/chat/stream`、`engine-glm-5.3` 请求 `/chatglm/mainchat-api/engine/stream`，均被服务端以 HTTP 200 `{"status":-1001,"message":"剩余积分不足..."}` 拒绝；插件映射为 HTTP 402 `insufficient_credits` + `x-magpie-sign-in: kept`，证明 Agent 端点与请求体结构在线可用，同时确认 Agent 任务需要真实账号积分。
   - Agent 模型真实账号验证（本机已登录的非会员账号，200 积分）：`agent-glm-5.3-flash`（`chat_agent`）非流式请求返回 `content: "好的"`、`finish_reason: "stop"`；`engine-glm-5.3-flash`（`engine_agent`）流式请求返回 `content: "好"`、`finish_reason: "stop"` 与 `[DONE]`；两次合计消耗约 3.4 积分。该账号的实时目录在三个场景中额外提供 `glm-5.4`，合并后本机 Magpie 显示 17 个模型（含 `agent-glm-5.4` / `agentmore-glm-5.4` / `engine-glm-5.4`）。
-- **真实 Magpie 0.1.7042 隔离沙箱验证**（独立临时 `HOME`/XDG 目录 + 本地模拟清言服务 + 真实 Chrome，加载本地目录 `D:\Agent\插件\packages\zhipu`）：
+- **真实 Magpie 0.1.7042 隔离沙箱验证**（独立临时 `HOME`/XDG 目录 + 本地模拟清言服务 + 真实 Chrome，加载本地目录 `D:\Agent\插件\packages\zhipu`；这是合入统一包之前的记录，现在对应本包 `src/vendors/zhipu/`）：
   - `magpie plugin list` 识别 `zhipuai`（19 models）与 `zhipu-qingyan`（沙箱实测时内置目录为 4 个普通对话模型；加入 Agent 系列后当前版本默认 13 个，已由单元/集成测试与线上目录探测覆盖）；
   - `printf '1\n' | magpie plugin login zhipu-qingyan` 选择浏览器登录：插件打开真实 Chrome 到模拟登录页，页面先写入访客 Cookie 再写入真实 refresh_token Cookie；插件跳过访客、读取非访客 Cookie、调用刷新与 user/info、打印 `✓ signed in to 智谱清言（网页版 · 积分）`，临时浏览器窗口与 profile 自动关闭删除；
   - `magpie plugin list` 显示 `signed in as 沙箱用户`；`plugin-auth.json` 保存 `type: "oauth"`、`access`、`refresh`、`expires`、`accountId`、`uid`、`metadata.{source,uid,nickname,deviceId,plan:"VIP"}`；
@@ -369,36 +380,32 @@ npm run check
 ## 文件结构
 
 ```text
-packages/zhipu/
-├── index.mjs                  # 测试/文档入口：ZhipuPlugin、ZhipuQingyanPlugin、_internal、_qingyan
-├── opencode.mjs               # Magpie / OpenCode 1.x 入口（只导出两个插件函数）
-├── opencode2.mjs              # OpenCode 2.x 桥接（保持社区脚本原样）
-├── package.json
-├── README.md
-├── docs/DEVELOPMENT.md        # 架构、模块、协议实测记录、错误矩阵与验证细节
-├── LICENSE
-├── src/
-│   ├── common.mjs             # 通用工具：URL 校验、JWT 解码、脱敏、选项合并、响应工具
-│   ├── index.mjs              # 汇总导出
+packages/opencode-llm-providers/
+├── index.mjs                          # 根入口：导出八个插件函数与 _zhipu/_qingyan 等内部对象
+├── opencode.mjs                       # Magpie / OpenCode 1.x 入口（只导出插件函数）
+├── opencode2.mjs                      # OpenCode 2.x 桥接（保持社区脚本原样）
+├── src/vendors/zhipu/
+│   ├── index.mjs                      # 智谱套件聚合：ZhipuPlugin、ZhipuQingyanPlugin、_zhipu、_qingyan
+│   ├── common.mjs                     # 通用工具：URL 校验、JWT 解码、脱敏、选项合并、响应工具
 │   ├── zhipu/
-│   │   ├── constants.mjs      # 开放平台常量与 19 个模型规格
-│   │   ├── models.mjs         # 模型配置与请求体映射（思考档位/结构化输出/采样）
-│   │   ├── gateway.mjs        # URL 固定、请求头清理、错误分类与响应标记
-│   │   ├── quota.mjs          # 账户余额与配额窗口解析、usage 读取
-│   │   └── plugin.mjs         # ZhipuPlugin 工厂、API Key 登录与校验、hooks
+│   │   ├── constants.mjs              # 开放平台常量与 19 个模型规格
+│   │   ├── models.mjs                 # 模型配置与请求体映射（思考档位/结构化输出/采样）
+│   │   ├── gateway.mjs                # URL 固定、请求头清理、错误分类与响应标记
+│   │   ├── quota.mjs                  # 账户余额与配额窗口解析、usage 读取
+│   │   └── plugin.mjs                 # ZhipuPlugin 工厂、API Key 登录与校验、hooks
 │   └── qingyan/
-│       ├── constants.mjs      # 端点、常量、内置模型
-│       ├── sign.mjs           # 校验位时间戳、md5 签名、设备号、请求头
-│       ├── cookies.mjs        # Cookie Jar、Cookie 域过滤与解析
-│       ├── http.mjs           # 信封请求、错误分类与 QingyanError
-│       ├── auth.mjs           # 凭证解析、刷新、user/info、模型接口、签到、额度映射
-│       ├── browser.mjs        # 系统浏览器查找/启动/CDP Cookie 捕获/轮询清理
-│       ├── models.mjs         # 内置目录、v2/v1 实时目录解析与合并
-│       ├── prompt.mjs         # 对话转写、工具提示词与请求映射（普通/Agent 请求体）
-│       ├── stream.mjs         # SSE 解析、工具信封、OpenAI 流式/非流式转换
-│       ├── chat.mjs           # 上游调用、错误响应、会话清理、loader.sendChat
-│       └── plugin.mjs         # ZhipuQingyanPlugin 工厂、登录方式、续期、usage、checkin、models
-└── test/
+│       ├── constants.mjs              # 端点、常量、内置模型
+│       ├── sign.mjs                   # 校验位时间戳、md5 签名、设备号、请求头
+│       ├── cookies.mjs                # Cookie Jar、Cookie 域过滤与解析
+│       ├── http.mjs                   # 信封请求、错误分类与 QingyanError
+│       ├── auth.mjs                   # 凭证解析、刷新、user/info、模型接口、签到、额度映射
+│       ├── browser.mjs                # 系统浏览器查找/启动/CDP Cookie 捕获/轮询清理
+│       ├── models.mjs                 # 内置目录、v2/v1 实时目录解析与合并
+│       ├── prompt.mjs                 # 对话转写、工具提示词与请求映射（普通/Agent 请求体）
+│       ├── stream.mjs                 # SSE 解析、工具信封、OpenAI 流式/非流式转换
+│       ├── chat.mjs                   # 上游调用、错误响应、会话清理、loader.sendChat
+│       └── plugin.mjs                 # ZhipuQingyanPlugin 工厂、登录方式、续期、usage、checkin、models
+└── test/zhipu/                        # 原独立包 test/ 迁移而来，入口导入与包级断言已调整
     ├── helpers.mjs
     ├── zhipu.test.mjs
     ├── qingyan-core.test.mjs

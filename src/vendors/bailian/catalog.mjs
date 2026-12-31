@@ -83,6 +83,8 @@ const NON_CHAT_ID_PATTERNS = [
   /rerank/,
   /-tts(-|$)/,
   /-asr(-|$)/,
+  /(^|[-_./])ocr([-_./]|$)/,
+  /(^|[-_./])decision([-_./]|$)/,
 ];
 
 /**

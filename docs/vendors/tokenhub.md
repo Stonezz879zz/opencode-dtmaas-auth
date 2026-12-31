@@ -27,7 +27,7 @@ magpie plugin login tokenhub --no-open  # 只打印登录链接
 
 ### 方式一：浏览器 OAuth 登录（自动发现 API Key）
 
-1. 插件调用 `beginOAuthLogin` 在 `127.0.0.1` 上启动一次性回环回调服务（端口在 `9000–9099` 内寻找可用端口），返回腾讯云 OAuth 授权 URL 给 Magpie；Magpie 负责用系统浏览器打开（`magpie plugin login` 会打印链接并自动打开）。
+1. 插件调用 `beginOAuthLogin` 在 `127.0.0.1` 上启动一次性回环回调服务（端口在 `9000–9099` 内寻找可用端口），随后使用共享的 `src/shared/browser.mjs` **拉起系统 Chromium**（一次性临时 profile + 回环 DevTools 端口）打开腾讯云 OAuth 授权 URL。授权页可见 `browser_path` / `TOKENHUB_BROWSER_PATH` 指定的浏览器。
 2. 授权 URL 结构沿用 TokenHub 官方开源 CLI `TencentCloud/THCLI`：
 
 ```text
@@ -41,6 +41,7 @@ https://cloud.tencent.com/open/authorize
 
 3. 用户在浏览器完成腾讯云登录后，OAuth 后端把 `open_id`、`access_token`、`refresh_token`、`expires_at`、`state`、`site`、`redirect_url` 回调到本机回环地址。
 4. 插件**先校验 `state`，再调用** `POST {oauth_backend}/cli/get_temp_cred` 换取临时密钥（`SecretId` / `SecretKey` / `Token` / `ExpiresAt`）。`state` 不匹配的请求返回 400 且不兑换任何令牌；浏览器随后被 302 跳转到落地页，回环服务立即关闭。
+5. OAuth 令牌到手后，插件通过 CDP `Storage.getCookies` 读取一次性浏览器中适用于授权页域名的腾讯云登录 Cookie，保存到 `metadata.consoleCookie`，然后关闭浏览器并删除临时 profile（失败、超时、取消同样清理）。
 5. 换取临时凭证后：
    - 先尽力调用 `cam:GetUserAppId` 获取账号 `Uin` / `OwnerUin` / `AppId`（失败不阻断登录）；
    - **优先尝试个人版 Token Plan 共享 Key**：依次查询 `DescribeTokenPlanPersonalPackage`（`ProductType=personal`、`personal-hunyuan`），若存在 `PackageStatus=active` 的套餐，则读取 `DescribeTokenPlanPersonalApiKey`、`DescribeTokenPlanPersonalApiKeySecret` 得到 `sk-tp-...`，并用 `GET {planBaseURL}/models` 验证；
@@ -295,6 +296,7 @@ Anthropic 路径（`/v1/messages` 或 `/plan/anthropic/v1/messages`）的错误�
 | `timeout_ms` / `timeoutMs` | `20000`（1000–120000） | 单次模型/额度/发现/换取请求超时 |
 | `login_timeout_ms` / `loginTimeoutMs` | `300000`（30000–900000） | 等待浏览器 OAuth 回调的最长时间（兼容别名 `browser_login_timeout_ms`） |
 | `prefer_plan_key` / `preferPlanKey` | `true` | 自动发现时优先尝试个人版 Token Plan 共享 Key |
+| `browser_path` / `browserPath` | `""`（自动查找） | 浏览器 OAuth 登录使用的系统 Chromium；也可用环境变量 `TOKENHUB_BROWSER_PATH` / `TOKENHUB_BROWSER` / `MAGPIE_BROWSER_PATH` |
 | `oauth_app_id` / `oauthAppId` | 按站点默认（见上表） | 自定义 OAuth 应用 id（正整数） |
 | `oauth_auth_url` / `oauthAuthUrl` | 按站点默认 | OAuth 授权页地址 |
 | `oauth_backend` / `oauthBackend` | 按站点默认 | OAuth 后端基址（回调中转与换取接口所在域） |
@@ -332,9 +334,12 @@ Anthropic 路径（`/v1/messages` 或 `/plan/anthropic/v1/messages`）的错误�
   "apiKeyId": "key-...",
   "apiKeyName": "magpie-key",
   "apiKeyType": "api_key",
-  "planSeries": "common"
+  "planSeries": "common",
+  "consoleCookie": "skey=...; uin=...; ..."
 }
 ```
+
+`consoleCookie` 为浏览器 OAuth 登录时捕获的腾讯云登录页 Cookie（按登录页域名过滤，仅方式一/二产生）；OAuth 令牌与临时凭证仍按第 4 节续期。
 
 - 方式一：`apiKeyId/apiKeyName/apiKeyType` 来自自动发现；若是个人版 Key，`apiKeyType: "personal_plan"` 且 `planSeries` 为 `common` 或 `hy`。
 - 方式二：没有 `apiKeyId/apiKeyName`，`apiKeyType` 由输入 Key 前缀决定。
@@ -344,7 +349,7 @@ Anthropic 路径（`/v1/messages` 或 `/plan/anthropic/v1/messages`）的错误�
 ## 9. 测试与验证
 
 ```powershell
-cd D:\Agent\插件\packages\dtmaas
+cd D:\Agent\插件\packages\opencode-llm-providers
 npm run test:tokenhub    # 76 项
 npm test                 # 全包 166 项：165 通过、1 项 DTMaaS 真实浏览器测试跳过
 ```
@@ -359,7 +364,7 @@ TokenHub 测试分布：
 | `test/tokenhub/models.test.mjs`（11） | `/models` 请求与错误分类、内置目录补全、管控面字段合并、非对话与状态过滤、Token Plan 标签、`buildProviderModels`、`listModelsForAccount`、`provider.models` 缓存/失效标记/Plan Key 路径/热开关 |
 | `test/tokenhub/quota.test.mjs`（13） | 数值/时间/档位格式化、个人版套餐与 API Key 限额映射、`usageFromData` 边界、仅 Key 指引、TC3 签名调用、OAuth 续期与持久化、缓存复用、强制刷新重试、刷新被拒/云 API 持续认证失败、权限/网络错误、Plan Key 跳过 Key 详情、脱敏 |
 | `test/tokenhub/gateway.test.mjs`（9） | 请求头清洗、模型前缀与请求体映射、业务码 `X-Magpie-Sign-In` 表、响应透传、URL 固定、流式原始透传、Plan/标准基础地址切换、账号切换、错误与取消 |
-| `test/tokenhub/integration.test.mjs`（5） | 本地 HTTP 模拟 OAuth 门户/后端、TC3 云 API、数据面 `/v1` 与 `/plan/v3` 的端到端：Plan Key 自动发现→额度→模型→流式/非流式网关→无效 Key→故障回退；手动 Key + OAuth；标准 Key 自动发现；无可用 Key；换取失败 |
+| `test/tokenhub/integration.test.mjs`（5） | 本地 HTTP 模拟 OAuth 门户/后端、TC3 云 API、数据面 `/v1` 与 `/plan/v3` 的端到端（注入模拟浏览器启动器）：插件拉起浏览器→回环回调→捕获 `consoleCookie`→Plan Key 自动发现→额度→模型→流式/非流式网关→无效 Key→故障回退；手动 Key + OAuth；标准 Key 自动发现；无可用 Key；换取失败 |
 
 真实环境验证记录：
 
@@ -379,6 +384,7 @@ TokenHub 测试分布：
 
 ## 10. 已知限制
 
+- **浏览器登录**：浏览器 OAuth 登录由插件拉起系统 Chromium（CDP）并同时保存 `metadata.consoleCookie`；找不到系统 Chromium 或缺少 WebSocket 时可改用「TokenHub API Key（仅模型与推理）」。
 - **OAuth 门户外置**：默认复用 THCLI 的公开 OAuth 应用与回调中转（`thcli-cn.tencentmaas.com` / `thcli-intl.tencentmaas.com`）。如果腾讯调整该应用、回调白名单或后端路径，需要同步更新或通过 `oauth_*` 选项接入自己的 OAuth 应用；本插件无法自行完成腾讯云授权码换取令牌，依赖该 OAuth 后端的 `get_temp_cred` / `refresh_user_token` 契约。
 - **管控面接口稳定性**：`DescribeTokenPlanPersonalPackage`、`DescribeTokenPlanPersonalApiKey`、`DescribeTokenPlanPersonalApiKeySecret`、`DescribeTokenPlanPersonalModelList` 属于 TokenHub 产品较新的接口，官方 SDK 版本可能尚未收录全部类型；接口字段变化时需同步 `src/vendors/tokenhub/cloud.mjs` 与 `quota.mjs`。
 - **不创建 API Key**：自动发现只读取并验证已有 Key；没有可用 Key 时登录失败并提示改用方式 2 或在控制台创建。候选 Key 名称排序（`magpie` / `opencode` / `thcli` / `default`）只是尝试顺序，不代表更高信任，每个 Key 都会实际请求 `/models` 验证。
@@ -389,3 +395,8 @@ TokenHub 测试分布：
 - **网关**：2xx/SSE 原样透传，不改写 `reasoning_content` 等字段；流式请求中途的 SSE 错误帧原样透传给 Agent；`/plan/anthropic` 未作为独立基础地址暴露（默认 Chat Completions 兼容层）。
 - **续期持久化**：刷新后的临时凭证优先通过 `client.auth.set` 写回账号；若宿主不提供该方法，仅保存在当前插件进程的缓存中，重启后会再次刷新（只要 RefreshToken 仍有效）。
 - **仅 API Key 账号**：没有 OAuth 登录态，无法读取 Token Plan 积分、Key 限额与用量；需重新登录选择方式 1 或 2。
+
+## 非对话模型过滤与续期锁（2026-12-30）
+
+- 过滤规则新增 `-vision-video`（`hunyuan-turbos-vision-video-*`）与 `decision`/`ocr` 段（`hy-decision-v0.1-flash` 等），真机目录由 55 降为 53。
+- OAuth/临时凭证续期（`cloudStateFor` 与 `quota.mjs` 的 `loadCredential`）走共享 `client.auth.lock` 账号锁，锁内重读最新 `metadata.oauth` 再刷新，避免多宿主并发 `refresh_user_token` 互相作废。

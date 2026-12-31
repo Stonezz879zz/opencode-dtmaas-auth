@@ -55,18 +55,12 @@ function packageJson() {
   return JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
 }
 
-test("one package exports all five provider plugin functions", () => {
+test("one package exports all six provider plugin functions", () => {
   assert.equal(typeof BailianPlugin, "function");
   assert.equal(RootBailianPlugin, BailianPlugin);
   assert.equal(rootBailian, _bailian);
   assert.equal(RootDefault, DtmaasPlugin);
-  assert.deepEqual(Object.keys(opencode).sort(), [
-    "BailianPlugin",
-    "DtmaasPlugin",
-    "TokenhubPlugin",
-    "ZhipuPlugin",
-    "ZhipuQingyanPlugin",
-  ]);
+  assert.deepEqual(Object.keys(opencode).sort(), ["AutoClawCnPlugin","AutoClawPlugin","BailianPlugin","CodeartsPlugin","DevecoPlugin","DtmaasPlugin","FreecodePlugin","InkstonePlugin","MegaseekPlugin","MiniMaxCodeGlobalPlugin","MiniMaxCodePlugin","PhanthycodePlugin","QiniuPlugin","QwenworkIntlPlugin","QwenworkPlugin","RaccoonPlugin","ScnetPlugin","SenseNovaPlugin","SybilPlugin","TokenhubPlugin","TraeCnPlugin","TraeGlobalPlugin","WorkBuddyAIPlugin","WorkBuddyPlugin","WpsLingxiPlugin","ZenFreePlugin","ZhipuPlugin","ZhipuQingyanPlugin"]);
   assert.equal("default" in opencode, false);
   assert.equal(typeof opencode2, "object");
   assert.equal(typeof opencode2.setup, "function");
@@ -77,7 +71,7 @@ test("one package exports all five provider plugin functions", () => {
 
 test("Bailian metadata and default options are wired into package.json", () => {
   const pkg = packageJson();
-  assert.equal(pkg.version, "0.4.0");
+  assert.equal(pkg.version, "0.10.1");
   assert.match(pkg.description, /阿里云百炼/);
   assert.match(pkg.magpie.summary.zh, /阿里云百炼/);
   assert.match(pkg.magpie.summary.en, /Bailian/);
@@ -111,7 +105,7 @@ test("config declares bailian with a dynamic catalog and preserves user config",
   assert.equal(kept.provider[ID], mine);
 });
 
-test("auth hook declares two API-key methods and shared model switch", async () => {
+test("auth hook declares API-key and browser-login methods and shared model switch", async () => {
   const plugin = await makePlugin(jsonResponse);
   assert.equal(plugin.auth.provider, ID);
   assert.equal(plugin.auth.icon, ICON);
@@ -121,8 +115,8 @@ test("auth hook declares two API-key methods and shared model switch", async () 
   assert.deepEqual(plugin.auth.options, AUTH_OPTION_SPECS);
   assert.equal(plugin.provider.id, ID);
 
-  assert.equal(plugin.auth.methods.length, 2);
-  const [keyOnly, withAccessKey] = plugin.auth.methods;
+  assert.equal(plugin.auth.methods.length, 3);
+  const [keyOnly, withAccessKey, browserLogin] = plugin.auth.methods;
 
   assert.equal(keyOnly.type, "api");
   assert.match(keyOnly.label, /百炼 API Key/);
@@ -139,6 +133,11 @@ test("auth hook declares two API-key methods and shared model switch", async () 
   assert.equal(withAccessKey.prompts[1].type, "text");
   assert.equal(withAccessKey.prompts[2].type, "password");
   assert.equal(typeof withAccessKey.authorize, "function");
+
+  assert.equal(browserLogin.type, "oauth");
+  assert.match(browserLogin.label, /浏览器登录.*Cookie.*手动 API Key/);
+  assert.deepEqual(browserLogin.prompts.map((prompt) => prompt.key), ["apiKey"]);
+  assert.equal(typeof browserLogin.authorize, "function");
 });
 
 test("API-key login validates locally, checks online when enabled and tolerates network errors", async () => {

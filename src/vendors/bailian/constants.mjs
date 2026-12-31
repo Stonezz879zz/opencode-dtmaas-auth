@@ -47,6 +47,8 @@ export const REGIONS = Object.freeze({
 });
 
 export const DEFAULT_TIMEOUT_MS = 20_000;
+export const BROWSER_LOGIN_TIMEOUT_MS = 300_000;
+export const BROWSER_POLL_MS = 1_000;
 export const MIN_TIMEOUT_MS = 1_000;
 export const MAX_TIMEOUT_MS = 120_000;
 

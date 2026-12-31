@@ -77,13 +77,14 @@ import { formatAmount, formatTokens, parseTime, readUsage, tierLabelOf, usageErr
 import { buildOAuthAuthorizeUrl, callbackUrlOf, getTempCred, refreshUserToken, tokenBaseOf, tokenFromCallbackQuery } from "../../shared/tencent/oauth.mjs";
 import { beginOAuthLogin, ensureTencentCloudCredential } from "../../shared/tencent/oauth.mjs";
 import { cloudApiCall, cloudApiErrorKind, fetchTencentAccountIdentity, tc3Authorization } from "../../shared/tencent/tc3.mjs";
+import { cookieHeaderFromCookies, launchSystemBrowser } from "../../shared/browser.mjs";
 import { MODEL_SPECS, isKnownNonChat, lookupModelSpec, parseTokenCount } from "./catalog.mjs";
+import { createAccountRenewer } from "../../shared/renewal.mjs";
 
 const MAX_SIGNIN_ERROR = 500;
 
 const BROWSER_LOGIN_INSTRUCTIONS =
-  "已在浏览器打开腾讯云登录页：请完成腾讯云账号登录并保持窗口打开，登录成功后会自动返回 Magpie，插件随后发现并校验可用的 TokenHub API Key。" +
-  "若浏览器没有自动打开，请复制此链接到浏览器打开。";
+  "已在系统浏览器打开腾讯云登录页：请完成腾讯云账号登录并保持窗口打开，登录成功后插件会自动捕获登录 Cookie、关闭浏览器，并发现、校验可用的 TokenHub API Key。";
 
 const CANCELED_LOGIN_ERROR = "登录已取消。";
 
@@ -117,6 +118,12 @@ export async function TokenhubPlugin(input = {}, explicitOptions = {}) {
   let activeLogin = null;
   const credentialCache = new Map();
   let catalogCache = null;
+  const renewer = createAccountRenewer({
+    client,
+    providerId: ID,
+    accessOf: (auth) => keyOf(auth) || oauthOf(auth).accessToken,
+    refreshOf: (auth) => oauthOf(auth).refreshToken || oauthOf(auth).accessToken || keyOf(auth),
+  });
 
   async function persistAuth(auth, metadata) {
     try {
@@ -146,12 +153,69 @@ export async function TokenhubPlugin(input = {}, explicitOptions = {}) {
       landingUrl: options.portal.landingUrl,
       label: "腾讯云",
     });
-    activeLogin = handle;
-    const clear = () => {
-      if (activeLogin === handle) activeLogin = null;
-    };
-    handle.promise.then(clear, clear);
+    handle.promise.catch(() => {});
     return { handle, options };
+  }
+
+  /**
+   * Launches the system browser on the OAuth authorize URL, waits for the
+   * loopback callback to obtain tokens, then reads Tencent Cloud cookies from
+   * the disposable browser before closing it.
+   */
+  function launchOAuthBrowser(handle, options, signal) {
+    const controller = new AbortController();
+    const combined = combineSignals(signal, controller.signal);
+    const browserLauncher =
+      typeof explicitOptions?.browserLauncher === "function"
+        ? explicitOptions.browserLauncher
+        : launchSystemBrowser;
+    const promise = (async () => {
+      let session = null;
+      try {
+        session = await browserLauncher({
+          loginUrl: handle.url,
+          browserPath: options.browserPath ?? "",
+          env: explicitOptions?.env,
+          platform: explicitOptions?.platform,
+          ...(explicitOptions?.launcherOptions ?? {}),
+          signal: combined,
+          envVars: ["TOKENHUB_BROWSER_PATH", "TOKENHUB_BROWSER", "MAGPIE_BROWSER_PATH"],
+          profilePrefix: "magpie-tokenhub-login-",
+          guidance:
+            "请安装 Chrome / Edge / Chromium / Brave，或通过 browser_path / TOKENHUB_BROWSER_PATH 指定浏览器，也可以改用「TokenHub API Key（仅模型与推理）」登录。",
+        });
+        if (!session || typeof session.cookies !== "function" || typeof session.close !== "function") {
+          throw new Error("浏览器登录启动器没有返回有效的会话");
+        }
+        const captured = await handle.promise;
+        let consoleCookie = "";
+        try {
+          const cookies = await session.cookies();
+          consoleCookie = cookieHeaderFromCookies(cookies, new URL(options.portal.authUrl).origin);
+        } catch {
+          consoleCookie = "";
+        }
+        return { ...captured, consoleCookie };
+      } catch (error) {
+        // Close the loopback listener if browser launch failed or OAuth timed out.
+        handle.cancel();
+        throw error;
+      } finally {
+        try {
+          await session?.close?.();
+        } catch {
+          // best-effort browser close
+        }
+      }
+    })();
+    promise.catch(() => {});
+    return {
+      promise,
+      cancel(reason) {
+        if (!controller.signal.aborted) controller.abort(reason);
+        handle.cancel(reason);
+      },
+    };
   }
 
   async function authorizeBrowserLogin({ requireKey = false, inputs, signal } = {}) {
@@ -163,24 +227,32 @@ export async function TokenhubPlugin(input = {}, explicitOptions = {}) {
     }
 
     const { handle, options } = await startOAuthLogin({ signal });
+    const browserFlow = launchOAuthBrowser(handle, options, signal);
+    const loginHandle = { cancel: (reason) => browserFlow.cancel(reason) };
+    activeLogin = loginHandle;
+    const clear = () => {
+      if (activeLogin === loginHandle) activeLogin = null;
+    };
+    browserFlow.promise.then(clear, clear);
     const secrets = [key].filter(Boolean);
 
     return {
-      url: handle.url,
+      url: "",
+      opened: true,
       method: "auto",
       instructions: BROWSER_LOGIN_INSTRUCTIONS,
       async callback(_code, { signal: callbackSignal } = {}) {
         let canceled = Boolean(callbackSignal?.aborted);
         const cancel = () => {
           canceled = true;
-          handle.cancel();
+          browserFlow.cancel();
         };
         if (callbackSignal?.aborted) cancel();
         else callbackSignal?.addEventListener?.("abort", cancel, { once: true });
 
         let captured = null;
         try {
-          captured = await handle.promise;
+          captured = await browserFlow.promise;
           if (canceled || callbackSignal?.aborted) {
             return { type: "failed", error: CANCELED_LOGIN_ERROR };
           }
@@ -201,6 +273,7 @@ export async function TokenhubPlugin(input = {}, explicitOptions = {}) {
             region,
             oauth,
             cloud: credential,
+            ...(captured.consoleCookie ? { consoleCookie: captured.consoleCookie } : {}),
           };
           const combinedSignal = combineSignals(signal, callbackSignal);
           const cloudCtx = {
@@ -293,25 +366,28 @@ export async function TokenhubPlugin(input = {}, explicitOptions = {}) {
   }
 
   async function cloudStateFor(auth, options, { force = false } = {}) {
-    const cloudCtx = cloudContextOf(auth, options);
-    const oauth = oauthOf(auth);
-    const cloud = cloudOf(auth);
-    const nowMs = now();
-    const state = await ensureTencentCloudCredential(
-      { oauth, cloud, site: cloudCtx.site, portal: cloudCtx.portal, force },
-      { fetchImpl, timeoutMs: options.timeoutMs, now: () => nowMs, cache: credentialCache },
-    );
-    if (state.changed) {
-      const md = isObject(auth.metadata) ? auth.metadata : {};
-      await persistAuth(auth, {
-        ...md,
-        site: md.site ?? cloudCtx.site,
-        region: md.region ?? cloudCtx.region,
-        oauth: state.oauth,
-        cloud: state.cloud,
-      });
-    }
-    return { state, cloudCtx };
+    return renewer.withLock(auth, async (lockArg) => {
+      const latest = await renewer.latestOf(lockArg, auth);
+      const cloudCtx = cloudContextOf(latest, options);
+      const oauth = oauthOf(latest);
+      const cloud = cloudOf(latest);
+      const nowMs = now();
+      const state = await ensureTencentCloudCredential(
+        { oauth, cloud, site: cloudCtx.site, portal: cloudCtx.portal, force },
+        { fetchImpl, timeoutMs: options.timeoutMs, now: () => nowMs, cache: credentialCache },
+      );
+      if (state.changed) {
+        const md = isObject(latest.metadata) ? latest.metadata : {};
+        await persistAuth(latest, {
+          ...md,
+          site: md.site ?? cloudCtx.site,
+          region: md.region ?? cloudCtx.region,
+          oauth: state.oauth,
+          cloud: state.cloud,
+        });
+      }
+      return { state, cloudCtx };
+    });
   }
 
   function buildCloudCtx(auth, options, state, cloudCtx) {
@@ -460,6 +536,8 @@ export async function TokenhubPlugin(input = {}, explicitOptions = {}) {
           signal: usageOptions?.signal,
           cache: credentialCache,
           client,
+          withLock: (auth, fn) =>
+            renewer.withLock(auth, async (lockArg) => fn(await renewer.latestOf(lockArg, auth))),
         });
       },
     },

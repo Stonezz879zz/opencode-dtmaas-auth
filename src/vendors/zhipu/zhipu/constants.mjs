@@ -7,6 +7,7 @@ export const CONSOLE_BASE = "https://open.bigmodel.cn";
 export const NPM = "@ai-sdk/openai-compatible";
 export const WEBSITE = "https://open.bigmodel.cn/";
 export const KEYS_URL = "https://open.bigmodel.cn/usercenter/apikeys";
+export const BROWSER_LOGIN_URL = "https://bigmodel.cn/usercenter/proj-mgmt/apikeys";
 export const ICON = "https://open.bigmodel.cn/favicon.ico";
 export const DEFAULT_MODEL = "glm-5.4";
 export const REASONING_FIELD = "reasoning_content";

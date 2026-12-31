@@ -2,7 +2,7 @@
 
 > 本文件保留智谱套件并入多厂商包之前的完整架构、协议实测与沙箱验证记录。合并后代码位于 `src/vendors/zhipu/`（内部 `common.mjs`、`zhipu/`、`qingyan/` 相对布局未变），测试位于 `test/zhipu/`，多厂商架构见 [../DEVELOPMENT.md](../DEVELOPMENT.md)。
 
-本文记录 `packages/zhipu`（包名 `opencode-zhipu-auth`，仓库 <https://github.com/Stonezz879zz/opencode-zhipu-auth>）重做后的架构、Magpie 宿主契约、清言网页协议实测依据、请求/响应映射、错误矩阵、测试与沙箱验证方法。用户文档见 [zhipu.md](./zhipu.md)。
+本文记录原独立项目 `packages/zhipu`（包名 `opencode-zhipu-auth`，仓库 <https://github.com/Stonezz879zz/opencode-zhipu-auth>；该目录已合入本包并从工作区删除，现行代码位于 `src/vendors/zhipu/`）重做后的架构、Magpie 宿主契约、清言网页协议实测依据、请求/响应映射、错误矩阵、测试与沙箱验证方法。用户文档见 [zhipu.md](./zhipu.md)。
 
 ## 1. 包与入口
 
@@ -269,7 +269,7 @@ sendChat():
 环境：
 
 - 独立临时目录作为 `HOME` / `USERPROFILE` / `APPDATA` / `LOCALAPPDATA` / `XDG_CONFIG_HOME` / `XDG_CACHE_HOME` / `XDG_DATA_HOME`，使用真实 `magpie` 可执行文件与真实 Chrome（`C:\Program Files\Google\Chrome\Application\chrome.exe`）。
-- Bun 运行时从本机缓存复制（1.4.5 / 1.5.0）；插件目录直接加载 `D:\Agent\插件\packages\zhipu`。
+- Bun 运行时从本机缓存复制（1.4.5 / 1.5.0）；当时插件目录直接加载 `D:\Agent\插件\packages\zhipu`（该目录已删除，现为统一包 `packages/opencode-llm-providers`）。
 - 本地 Node HTTP 模拟服务监听 `127.0.0.1:38471`：
   - `GET /` 返回登录页：150ms 后写入访客 `chatglm_refresh_token`，900ms 后写入真实 `chatglm_refresh_token` 与 `acw_tc=waf-login`。
   - 校验每个 API 请求的 `X-Timestamp`（13 位）、`X-Nonce`（32 hex）与 `X-Sign = md5(ts-nonce-secret)`。
@@ -278,7 +278,7 @@ sendChat():
 
 验证结果：
 
-1. `magpie plugin add D:\Agent\插件\packages\zhipu` → `✓ added`；`magpie plugin list --json` 的 `provides` 为 `["zhipuai","zhipu-qingyan"]`；`plugin list` 显示 `zhipuai (19 models)`、`zhipu-qingyan (4 models)`。
+1. `magpie plugin add D:\Agent\插件\packages\zhipu`（旧独立包路径，已删除）→ `✓ added`；`magpie plugin list --json` 的 `provides` 为 `["zhipuai","zhipu-qingyan"]`；`plugin list` 显示 `zhipuai (19 models)`、`zhipu-qingyan (4 models)`。
 2. `printf '1\n' | magpie plugin login zhipu-qingyan`（浏览器登录）：
    - 输出登录方式列表 → 打印浏览器 instructions → 约 1 秒后 `✓ signed in to 智谱清言（网页版 · 积分）`；
    - 模拟服务端日志确认：`GET /`（浏览器）→ `POST /user/refresh`（带签名头、Cookie 含浏览器写入的 `chatglm_refresh_token`）→ `GET /user/info`；访客 Cookie 阶段未发起刷新请求；
@@ -322,7 +322,7 @@ Magpie 的插件分发分为官方注册表与第三方插件：
 发布清单与已执行步骤（2026-12-22）：
 
 - [x] `npm run check` 通过：83 项测试全部通过。
-- [x] `opencode2.mjs` 与 `packages/dtmaas/opencode2.mjs`（magpie-community/plugins `scripts/opencode2.mjs`）字节一致；`main` 只导出函数；`index.mjs` 的 helper 均在 `_internal` / `_qingyan`。
+- [x] `opencode2.mjs` 与 `packages/opencode-llm-providers/opencode2.mjs`（magpie-community/plugins `scripts/opencode2.mjs`）字节一致；`main` 只导出函数；`index.mjs` 的 helper 均在 `_internal` / `_qingyan`。
 - [x] `package.json`：`name: "opencode-zhipu-auth"`、`version: "0.2.0"`、`license: "MIT"`、`author: "Stonezz879zz"`、`publishConfig.registry: "https://registry.npmjs.org/"`、`publishConfig.access: "public"`、`repository/homepage/bugs` 指向 <https://github.com/Stonezz879zz/opencode-zhipu-auth>；内联 SVG base64 `magpie.icon`（814 字节）；`magpie.summary` zh 229 字节 / en 174 字节（≤300）；`npm pack` 共 25 个文件、93.1 KB（含 `opencode2.mjs`、`src/`、`docs/`、`README.md`、`LICENSE`，不含 `test/`）。
 - [x] README 明确：npm / GitHub / 本地目录三种安装命令、第三方非官方声明、双供应商登录方式、Agent 模型与限制、权限与额度、测试与验证。
 - [x] 在插件根目录初始化 Git 仓库（分支 `main`），提交 `caa05ca Initial release: Zhipu Qingyan and Zhipu Open Platform provider plugin for Magpie and OpenCode`。

@@ -14,6 +14,8 @@
 
 import {
   AUTH_OPTION_SPECS,
+  BROWSER_LOGIN_TIMEOUT_MS,
+  BROWSER_POLL_MS,
   CODING_PLAN_TAG,
   DEFAULT_OPTIONS,
   ICON,
@@ -90,8 +92,15 @@ import {
 } from "./quota.mjs";
 import { percentEncode, queryAccountBalance, rpcSignature } from "./aliyun.mjs";
 import { MODEL_SPECS, isKnownNonChat, lookupModelSpec } from "./catalog.mjs";
+import { cookiesForHost, startBrowserLoginFlow } from "../../shared/browser.mjs";
 
 const MAX_SIGNIN_ERROR = 500;
+const BAILIAN_LOGIN_COOKIE_PATTERN = /^(login_aliyunid(?:_ticket|_pk)?|aliyun_session|login_current_pk|login_aliyunid_csrf)$/i;
+
+function hasBailianConsoleLogin(cookies, cookieURL) {
+  const applicable = cookiesForHost(cookies, cookieURL);
+  return applicable.some((cookie) => BAILIAN_LOGIN_COOKIE_PATTERN.test(String(cookie.name ?? "").trim()));
+}
 
 function signInError(error) {
   return Object.assign(new Error(String(error?.message ?? error).slice(0, MAX_SIGNIN_ERROR)), {
@@ -111,6 +120,9 @@ export async function BailianPlugin(input = {}, explicitOptions = {}) {
   }
   const now = typeof explicitOptions?.now === "function" ? explicitOptions.now : () => Date.now();
   const readOptions = () => resolveOptions(input, explicitOptions);
+  const browserLauncher =
+    typeof explicitOptions?.browserLauncher === "function" ? explicitOptions.browserLauncher : undefined;
+  let activeBrowserLogin = null;
 
   async function validateApiKeyOnline(key, options) {
     const tempAuth = { type: "api", key, metadata: {} };
@@ -266,6 +278,97 @@ export async function BailianPlugin(input = {}, explicitOptions = {}) {
             },
           ],
           authorize: authorizeApiKeyWithAccessKey,
+        },
+        {
+          type: "oauth",
+          label: "浏览器登录（自动获取控制台 Cookie）+ 手动 API Key",
+          prompts: [apiKeyPrompt],
+          async authorize(inputs, context = {}) {
+            // API key is still required: new Bailian API keys are shown in full
+            // only once at creation, so the console cannot be scraped for one.
+            const key = extractApiKey(inputs);
+            const problem = apiKeyProblem(key);
+            if (problem) return { type: "failed", error: problem };
+            const options = readOptions();
+            if (options.validateKeyOnLogin) {
+              const check = await validateApiKeyOnline(key, options);
+              if (!check.ok) return { type: "failed", error: sanitizeMessage(check.error, [key], MAX_SIGNIN_ERROR) };
+            }
+            if (activeBrowserLogin) activeBrowserLogin.cancel();
+            let cookieURL = options.website;
+            try {
+              cookieURL = new URL(options.browserLoginUrl).origin;
+            } catch {
+              // keep website fallback
+            }
+            const flow = startBrowserLoginFlow({
+              loginUrl: options.browserLoginUrl,
+              cookieURL,
+              timeoutMs: options.browserLoginTimeoutMs,
+              pollMs: options.browserPollMs,
+              label: "阿里云百炼控制台",
+              signal: context?.signal,
+              ...(browserLauncher ? { browserLauncher } : {}),
+              browserPath: options.browserPath,
+              env: explicitOptions?.env,
+              platform: explicitOptions?.platform,
+              launcherOptions: {
+                ...(explicitOptions?.launcherOptions ?? {}),
+                envVars: ["BAILIAN_BROWSER_PATH", "BAILIAN_BROWSER", "MAGPIE_BROWSER_PATH"],
+                profilePrefix: "magpie-bailian-login-",
+                guidance:
+                  "请安装 Chrome / Edge / Chromium / Brave，或通过 browser_path / BAILIAN_BROWSER_PATH 指定浏览器，也可以改用「百炼 API Key」登录。",
+              },
+              validate: ({ cookies }) => {
+                if (!hasBailianConsoleLogin(cookies, cookieURL)) {
+                  return { type: "failed", error: "等待登录完成（尚未捕获阿里云控制台登录 Cookie）。" };
+                }
+                return { type: "success" };
+              },
+            });
+            activeBrowserLogin = flow;
+            const clear = () => {
+              if (activeBrowserLogin === flow) activeBrowserLogin = null;
+            };
+            flow.promise.then(clear, clear);
+            return {
+              url: "",
+              opened: true,
+              method: "auto",
+              instructions:
+                "已在浏览器打开阿里云百炼控制台。请完成阿里云登录；插件会自动捕获百炼控制台登录 Cookie，成功后关闭浏览器窗口。" +
+                "由于百炼新版 API Key 只在创建时完整显示一次，仍使用上一步填写的 API Key（可在浏览器中创建或确认）。",
+              async callback(_code, { signal } = {}) {
+                let canceled = Boolean(signal?.aborted);
+                const cancel = () => {
+                  canceled = true;
+                  flow.cancel();
+                };
+                if (signal?.aborted) cancel();
+                else signal?.addEventListener?.("abort", cancel, { once: true });
+                try {
+                  const result = await flow.promise;
+                  if (canceled || signal?.aborted) return { type: "failed", error: "登录已取消。" };
+                  return {
+                    type: "success",
+                    key,
+                    metadata: metadataFor(key, options, {
+                      loginMethod: "browser",
+                      consoleCookie: result.cookieHeader,
+                      browserCookieDomain: new URL(cookieURL).hostname,
+                    }),
+                  };
+                } catch (error) {
+                  if (canceled || signal?.aborted || error?.name === "AbortError") {
+                    return { type: "failed", error: "登录已取消。" };
+                  }
+                  return { type: "failed", error: sanitizeMessage(error?.message ?? error, [key], MAX_SIGNIN_ERROR) };
+                } finally {
+                  signal?.removeEventListener?.("abort", cancel);
+                }
+              },
+            };
+          },
         },
       ],
 

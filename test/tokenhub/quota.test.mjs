@@ -66,7 +66,7 @@ function usageBackend(handlers = {}) {
     if (target.pathname === "/cli/get_temp_cred") {
       if (handlers.temp) return handlers.temp(entry, calls);
       return jsonResponse({
-        SecretId: "{{SECRET_k6iz2iui}}",
+        SecretId: "AKIDEXAMPLE",
         SecretKey: "temp-new-skey-2",
         Token: "temp-new-token-2",
         ExpiresAt: NOW_SEC + 7200,

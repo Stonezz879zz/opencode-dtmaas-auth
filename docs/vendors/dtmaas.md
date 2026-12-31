@@ -31,7 +31,7 @@ magpie plugin add github:Stonezz879zz/opencode-dtmaas-auth
 本地目录加载（当前工作区）：
 
 ```powershell
-magpie plugin add D:\Agent\插件\packages\dtmaas
+magpie plugin add D:\Agent\插件\packages\opencode-llm-providers
 magpie plugin list --json
 ```
 
@@ -280,8 +280,8 @@ magpie quota dtmaas --json
 | `include_non_chat` | `false` | 同时列出图像/视频/音频等非对话模型（仍不保证能通过 Chat Completions 调用） |
 
 ```powershell
-magpie plugin options "D:\Agent\插件\packages\dtmaas"
-magpie plugin options "D:\Agent\插件\packages\dtmaas" '{"include_free_tag": false}'
+magpie plugin options "D:\Agent\插件\packages\opencode-llm-providers"
+magpie plugin options "D:\Agent\插件\packages\opencode-llm-providers" '{"include_free_tag": false}'
 ```
 
 ### 高级选项（JSON 选项 / `plugins.json` 的 `options` / OpenCode 第二参数）
@@ -298,7 +298,7 @@ magpie plugin options "D:\Agent\插件\packages\dtmaas" '{"include_free_tag": fa
 示例（本地回环模拟/企业代理与独立浏览器路径）：
 
 ```powershell
-magpie plugin options "D:\Agent\插件\packages\dtmaas" '{"base_url":"https://proxy.example.com/v1","console_base_url":"https://maas.antdigital.com","browser_path":"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe","browser_login_timeout_ms":300000}'
+magpie plugin options "D:\Agent\插件\packages\opencode-llm-providers" '{"base_url":"https://proxy.example.com/v1","console_base_url":"https://maas.antdigital.com","browser_path":"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe","browser_login_timeout_ms":300000}'
 ```
 
 账号 `metadata` 也支持可选的 `baseURL`、`consoleBaseURL` 覆盖（优先于插件选项，适合多环境账号）。
@@ -434,7 +434,7 @@ flowchart TD
 ## 测试与验证
 
 ```powershell
-cd D:\Agent\插件\packages\dtmaas
+cd D:\Agent\插件\packages\opencode-llm-providers
 npm test
 npm run check
 # 可选：真实 Chromium CDP 捕获测试（会短暂弹出一个自动关闭的测试窗口）

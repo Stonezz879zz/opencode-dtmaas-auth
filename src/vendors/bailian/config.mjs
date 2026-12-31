@@ -30,6 +30,10 @@ const OPTION_ALIASES = Object.freeze({
   baseURL: ["baseURL", "baseUrl", "base_url"],
   codingBaseURL: ["codingBaseURL", "codingBaseUrl", "coding_base_url"],
   bssEndpoint: ["bssEndpoint", "bss_endpoint"],
+  browserLoginUrl: ["browserLoginUrl", "browser_login_url"],
+  browserPath: ["browserPath", "browser_path"],
+  browserPollMs: ["browserPollMs", "browser_poll_ms"],
+  browserLoginTimeoutMs: ["browserLoginTimeoutMs", "browser_login_timeout_ms"],
   timeoutMs: ["timeoutMs", "timeout_ms"],
   includeNonChat: ["includeNonChat", "include_non_chat"],
   validateKeyOnLogin: ["validateKeyOnLogin", "validate_key_on_login"],
@@ -125,6 +129,18 @@ export function normalizeOptions(raw = {}) {
   if (timeoutMs === undefined) timeoutMs = DEFAULT_TIMEOUT_MS;
   timeoutMs = Math.min(MAX_TIMEOUT_MS, Math.max(MIN_TIMEOUT_MS, Math.round(timeoutMs)));
 
+  const browserLoginUrl = normalizeBaseURL(
+    firstDefined(raw, OPTION_ALIASES.browserLoginUrl),
+    "百炼浏览器登录页",
+    `${siteInfo.consoleBaseURL}/`,
+  );
+  const rawBrowserPath = firstDefined(raw, OPTION_ALIASES.browserPath);
+  const browserPath = typeof rawBrowserPath === "string" ? rawBrowserPath.trim() : "";
+  const browserPollNumber = toNumber(firstDefined(raw, OPTION_ALIASES.browserPollMs));
+  const browserPollMs = Math.min(10_000, Math.max(50, Math.round(browserPollNumber ?? 1_000)));
+  const browserLoginTimeoutNumber = toNumber(firstDefined(raw, OPTION_ALIASES.browserLoginTimeoutMs));
+  const browserLoginTimeoutMs = Math.min(900_000, Math.max(100, Math.round(browserLoginTimeoutNumber ?? 300_000)));
+
   const bool = (key, fallback) => {
     const value = firstDefined(raw, OPTION_ALIASES[key]);
     return typeof value === "boolean" ? value : fallback;
@@ -140,6 +156,10 @@ export function normalizeOptions(raw = {}) {
     explicitBaseURL,
     explicitCodingBaseURL,
     bssEndpoint,
+    browserLoginUrl,
+    browserPath,
+    browserPollMs,
+    browserLoginTimeoutMs,
     timeoutMs,
     includeNonChat: bool("includeNonChat", DEFAULT_OPTIONS.includeNonChat),
     validateKeyOnLogin: bool("validateKeyOnLogin", DEFAULT_OPTIONS.validateKeyOnLogin),
