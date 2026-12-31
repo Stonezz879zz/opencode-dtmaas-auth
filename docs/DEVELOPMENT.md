@@ -434,7 +434,7 @@ flowchart LR
 
 ```powershell
 cd D:\Agent\插件\packages\opencode-llm-providers
-npm test                  # 569 项：568 通过、1 项真实浏览器测试跳过
+npm test                  # 570 项：569 通过、1 项真实浏览器测试跳过
 npm run test:dtmaas
 npm run test:tokenhub
 npm run test:zhipu
@@ -549,18 +549,20 @@ magpie provider test bailian qwen3.8-max
 - [x] **解决 Trae CN「禁止非客户端登录 / 非客户端平台访问」**：主对话迁移到 `POST /api/agent/v5/generate`（新增 `src/vendors/trae/v5.mjs`、`v5-template.mjs`）：masticate AES-256-GCM 密封体（`x-request-pin` / `x-requested-at`）、harness 请求头、`reasoning_delta`/`output_text_delta`/`tool_call_delta`/`token_usage`/`request_completion` 事件解析。
 - [x] `4011 access_rejected [U002]` 定性为 agent 通道权限而非风控：模板里的 `solo_agent` 账号无权；有工具走 `solo_work_lite`、纯文本走 `chat_v3`，`4011/4023/1005/5900000` 换通道重试，v5 端点缺失（404）才回落旧 `llm_utils_chat`。新增 `v5` 选项（默认开，`false` 强制旧入口）。
 - [x] FreeCode：移除未实现的 `x-freecode-resumable` 声明（否则 400 `Invalid resumable attempt payload`），推理改声明 `x-freecode-surface: cli`，把 `client_update_required`（终端暂停）与 `desktop_client_required`（要求桌面端）翻成中文提示并保持 `signIn: kept`。
-- [x] `npm run check` 通过（语法检查 + 569 项测试：568 通过、1 项按环境变量跳过）。
+- [x] `npm run check` 通过（语法检查 + 570 项测试：569 通过、1 项按环境变量跳过）。
 - [x] 真机验证：Trae CN 两个账号（文本流、折叠响应、`read` 工具调用与续轮、6 个模型抽查全部 200）；FreeCode 真实账号复现并确认 409 终端暂停提示。
 - [ ] 真实推理（会消耗积分）仍未覆盖 DevEco / PhanthyCode / CodeArts / WorkBuddy；FreeCode 在官方恢复终端版前无法直连推理。
 - [x] `npm pack --dry-run`：228 files、544.0 kB、shasum `d6de0a4357a8f91c703375bfd634a0154b426979`（含 `src/vendors/trae/v5.mjs`、`v5-template.mjs`）。
 - [x] `npm stage publish --registry=https://registry.npmjs.org`：已暂存，stage id `534bfdb5-b62b-410c-ab5d-c1e451e7929f`（tag `latest`）。
 - [x] 网页 2FA 已批准：`npm view opencode-llm-providers version` = `0.10.0`、`dist-tags.latest` = `0.10.0`，dist shasum `d6de0a4357a8f91c703375bfd634a0154b426979` / 228 files / 2,020,629 字节与暂存时一致（说明批准的是含 Trae v5 与 FreeCode 修复的包）。
 
-## 16. 发布记录（0.10.1）
+## 16. 发布记录（0.10.2）
 
+- 版本 `0.10.2`：FreeCode 真实多轮对话 403 修复——历史带 `tool_use`/`tool_result` 时上游整段拒绝（`403 Free Code hit an unexpected error.`，实测与体积/模型名无关），现在先把工具历史压平成纯文本再发上游，仍 403 则回退原形态；`test/freecode` 18 项通过，全量 570 项（569 通过、1 跳过）。
 - 版本 `0.10.1`：仅包含 0.10.0 之后的 FreeCode 修复（中继响应统一语义化、`unsupported_model_route` 中文提示与测试隔离）。
-- 2026-12-31：FreeCode `custom-model-403` 排查结论——模型名不在账号资助目录（`auto` → 403 `unsupported_model_route`，目录只有 `free`），不是登录失效；中继响应统一走 `handleFreecodeResponse`，新增中文提示与 1 项测试。全量 569 项测试（568 通过、1 项按环境变量跳过）。
+- 2026-12-31：FreeCode `custom-model-403` 两轮排查——① 模型名不在账号资助目录（`auto` → 403 `unsupported_model_route`，目录只有 `free`）；② 真实多轮对话里历史带 `tool_use`/`tool_result` 时上游 403 `Free Code hit an unexpected error.`（实测与体积、模型名无关，纯文本多轮正常）。修复：带工具历史的请求先把历史压平成纯文本再发上游，仍 403 则回退原形态。新增 2 项测试，全量 570 项（569 通过、1 项按环境变量跳过）。
 - `0.10.1` 已 `npm stage publish`（stage id `0976b0ce-d809-4f3a-bad8-d397ad2b7f81`，228 files / 545.4 kB / shasum `1b87446982a2fbcc9d950f838835c615d55078fb`）并于 2026-12-31 完成网页 2FA 批准：`npm view opencode-llm-providers version` = `0.10.1`、`dist-tags.latest` = `0.10.1`，线上 dist 与暂存一致。
+- `0.10.2` 已 `npm stage publish`：stage id `08cb23ef-e754-43aa-b746-2d6ac5a9de19`，tag `latest`，228 files / shasum `3c447b35a55b127df5de3bc6c7f9066615b7faaa`，待网页 2FA 批准。
 - 若需重新发布：改版本号后 `npm stage publish` + 网页 2FA 批准。
 - 发布后核验：`npm view opencode-llm-providers version --registry=https://registry.npmjs.org` 与 `--registry=https://registry.npmmirror.com` 均返回 `0.10.1`（镜像已同步）。
-- **插件市场显示旧版本（0.4.0）的根因**：Magpie 市场从 GitHub 仓库 `Stonezz879zz/opencode-dtmaas-auth` 的 `package.json` 读版本，而该仓库自 0.4.0 起未再推送。2026-12-31 已把当前源码按原目录结构覆盖 main（提交 `0ad3c2b`，`pushed_at` 2026-12-31T02:19:55Z），仓库 `package.json` 现为 `0.10.1`、28 个 provider；市场页刷新后即可看到新版本与新的描述。
+- **插件市场显示旧版本（0.4.0）的根因**：Magpie 市场从 GitHub 仓库 `Stonezz879zz/opencode-dtmaas-auth` 的 `package.json` 读版本，而该仓库自 0.4.0 起未再推送。2026-12-31 已把当前源码按原目录结构覆盖 main（提交 `08e742b`，`pushed_at` 2026-12-31T02:19:55Z），仓库 `package.json` 现为 `0.10.1`、28 个 provider；市场页刷新后即可看到新版本与新的描述。

@@ -71,7 +71,7 @@ test("one package exports all six provider plugin functions", () => {
 
 test("Bailian metadata and default options are wired into package.json", () => {
   const pkg = packageJson();
-  assert.equal(pkg.version, "0.10.1");
+  assert.equal(pkg.version, "0.10.2");
   assert.match(pkg.description, /阿里云百炼/);
   assert.match(pkg.magpie.summary.zh, /阿里云百炼/);
   assert.match(pkg.magpie.summary.en, /Bailian/);

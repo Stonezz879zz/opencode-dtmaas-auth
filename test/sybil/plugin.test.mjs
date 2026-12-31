@@ -55,7 +55,7 @@ test("package exports nine provider plugin functions", () => {
 
 test("Sybil metadata and options are wired into package.json", () => {
   const pkg = packageJson();
-  assert.equal(pkg.version, "0.10.1");
+  assert.equal(pkg.version, "0.10.2");
   assert.match(pkg.description, /Sybil/);
   assert.match(pkg.magpie.summary.zh, /Sybil/);
   assert.match(pkg.magpie.summary.en, /Sybil/);

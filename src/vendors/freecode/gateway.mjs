@@ -320,7 +320,87 @@ export function createFreecodeClient({ getAuth, persist, fetchImpl, readOptions,
     return { ok: true, ...data };
   }
 
+  /**
+   * FreeCode 带工具结果的历史轮次会被上游整段拒掉（403 `invalid_request_error`
+   * "Free Code hit an unexpected error."），实测只要历史里出现 assistant 的
+   * tool_use 块（不论有没有声明 tools）就必现，而纯文本多轮正常。这里在收到这类
+   * 错误时把历史压平成纯文本重试一次，保住连续对话。
+   */
+function toContentText(content) {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return content === null || content === undefined ? "" : String(content);
+  const parts = [];
+  for (const part of content) {
+    if (typeof part === "string") parts.push(part);
+    else if (isObject(part)) {
+      if (part.type === "text" || part.text !== undefined) parts.push(String(part.text ?? ""));
+      else if (part.type === "tool_result") {
+        const inner = toContentText(part.content);
+        if (inner) parts.push(inner);
+      }
+    }
+  }
+  return parts.filter((x) => x !== "").join("\n");
+}
+
+function hasToolHistory(messages) {
+  return (Array.isArray(messages) ? messages : []).some(
+    (m) => m && typeof m === "object" && (m.role === "tool" || (Array.isArray(m.content) && m.content.some((p) => p?.type === "tool_result"))),
+  );
+}
+
+/** 把带 tool_use 的 assistant 消息还原成文本，tool_result 并入用户侧文本。 */
+function flattenToolHistory(init) {
+  const raw = init?.body;
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  let body;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(body.messages) || !hasToolHistory(body.messages)) return null;
+  const out = [];
+  for (const m of body.messages) {
+    if (!isObject(m)) continue;
+    if (m.role === "tool") {
+      const text = `[tool_result ${String(m.tool_call_id ?? m.name ?? "")}]\n${toContentText(m.content)}`;
+      if (text.trim()) out.push({ role: "user", content: [{ type: "text", text }] });
+      continue;
+    }
+    if (m.role === "assistant") {
+      const text = toContentText(m.content);
+      const lines = [];
+      if (text.trim()) lines.push(text);
+      for (const p of Array.isArray(m.content) ? m.content : []) {
+        if (p?.type === "tool_use") {
+          lines.push(`[called tool ${String(p.name ?? "")} with ${JSON.stringify(p.input ?? {})}]`);
+        }
+      }
+      if (lines.length) out.push({ role: "assistant", content: [{ type: "text", text: lines.join("\n") }] });
+      continue;
+    }
+    if (Array.isArray(m.content) && m.content.some((p) => p?.type === "tool_result")) {
+      const text = toContentText(m.content);
+      if (text.trim()) out.push({ role: "user", content: [{ type: "text", text }] });
+      continue;
+    }
+    out.push(m);
+  }
+  return { init: { ...init, body: JSON.stringify({ ...body, messages: out }) } };
+}
+
   async function inference(input, init = {}) {
+    const plain = flattenToolHistory(init);
+    if (!plain) return inferenceAttempt(input, init);
+    const flatRes = await inferenceAttempt(input, plain.init);
+    if (flatRes.status !== 403) return flatRes;
+    // 压平后仍被 403 时保留最后一次响应；若压平前能过（真正的 tool_use 轮次）则优先返回原响应
+    await flatRes.body?.cancel?.().catch(() => {});
+    return inferenceAttempt(input, init);
+  }
+
+  async function inferenceAttempt(input, init = {}) {
     const options = readOptions();
     let auth = null;
     try {

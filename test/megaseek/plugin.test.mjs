@@ -55,7 +55,7 @@ test("one package exports all six provider plugin functions", () => {
 
 test("MegaSeek metadata and default options are wired into package.json", () => {
   const pkg = packageJson();
-  assert.equal(pkg.version, "0.10.1");
+  assert.equal(pkg.version, "0.10.2");
   assert.match(pkg.description, /MegaSeek/);
   assert.match(pkg.magpie.summary.zh, /MegaSeek/);
   assert.match(pkg.magpie.summary.en, /MegaSeek/);

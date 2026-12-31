@@ -92,7 +92,7 @@ test("package exports Magpie/OpenCode 1.x and 2.x entry points correctly", async
 test("package.json follows the community plugin layout and metadata limits", () => {
   const pkg = packageJson();
   assert.equal(pkg.name, "opencode-llm-providers");
-  assert.equal(pkg.version, "0.10.1");
+  assert.equal(pkg.version, "0.10.2");
   assert.match(pkg.description, /大模型插件提供商/);
   assert.match(pkg.description, /TokenHub/);
   assert.match(pkg.magpie.summary.zh, /TokenHub/);

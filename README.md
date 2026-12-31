@@ -4,7 +4,7 @@
 
 其中十个 provider 支持**拉起系统浏览器登录并自动捕获 Cookie**：`dtmaas`、`tokenhub`、`zhipu-qingyan`、`scnet`、`wps-lingxi` 可用浏览器登录一步完成（`tokenhub` 走 OAuth + Cookie）；`zhipuai`、`bailian`、`sybil`、`sensenova` 因官方不提供可回读的完整 API Key，浏览器登录会同时要求填写已有 API Key，Cookie 自动捕获并保存到账号 metadata；`trae-cn` / `trae-global` 走官方授权页 + 本地回环回调。`megaseek` 为 API Key 直连（无浏览器登录）；`qwenwork`、`qwenwork-intl` 与 `freecode` 采用 Device Flow 浏览器授权，可同时在线。
 
-- 插件显示名：**大模型插件提供商**；npm 包名：`opencode-llm-providers`（当前版本 `0.10.1`，npm latest 为 `0.10.1`；历史包名 `opencode-dtmaas-auth` 仅保留 `0.1.1`，不再更新。provider id、`plugin-auth.json` 账号数据与模型前缀保持兼容）
+- 插件显示名：**大模型插件提供商**；npm 包名：`opencode-llm-providers`（当前版本 `0.10.2`（待发布），npm latest 为 `0.10.1`；历史包名 `opencode-dtmaas-auth` 仅保留 `0.1.1`，不再更新。provider id、`plugin-auth.json` 账号数据与模型前缀保持兼容）
 - **0.10.0 起解决 Trae（trace）禁止非客户端登录的问题**：Trae CN 主对话改走官方 3.4.44 使用的加密通道 `POST /api/agent/v5/generate`（AES-256-GCM 密封体 + harness 请求头），`4011 access_rejected [U002]` 不再等于账号不可用；详见 [docs/vendors/trae.md](./docs/vendors/trae.md)
 - 入口：`opencode.mjs` 只导出插件函数（Magpie / OpenCode 1.x），`opencode2.mjs` 为 OpenCode 2.x 桥接
 - 零第三方运行时依赖（Node.js ≥ 20；浏览器登录需要运行时自带 `WebSocket`，即 Node.js ≥ 22 或 Bun）
@@ -442,7 +442,7 @@ return {
 
 ```powershell
 cd D:\Agent\插件\packages\opencode-llm-providers
-npm test                 # 569 项：568 通过、1 项真实浏览器测试按 DTMAAS_BROWSER_TEST=1 运行
+npm test                 # 570 项：569 通过、1 项真实浏览器测试按 DTMAAS_BROWSER_TEST=1 运行
 npm run test:dtmaas      # 仅 DTMaaS（90 项）
 npm run test:tokenhub    # 仅 TokenHub（76 项）
 npm run test:zhipu       # 仅智谱套件（88 项）

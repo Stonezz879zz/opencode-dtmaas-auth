@@ -163,6 +163,39 @@ test("inference pins the URL, adds DPoP/identity headers and unwraps the progres
   assert.equal(JSON.parse(first.body).model, "free");
 });
 
+test("带工具历史（tool_use/tool_result）的请求直接压平成纯文本，避开上游 403", async () => {
+  const bodies = [];
+  const auth = await makeAuth();
+  const plugin = await makePlugin(async (url, init) => {
+    if (String(url).endsWith("/api/workspace/inference/v1/messages")) {
+      bodies.push(JSON.parse(init.body));
+      return sseResponse(['event: message_start\ndata: {"type":"message_start"}\n\n']);
+    }
+    throw new Error(`unexpected ${url}`);
+  });
+  const loader = await plugin.auth.loader(async () => auth);
+  const res = await loader.fetch(`${loader.baseURL}/messages`, {
+    method: "POST",
+    body: JSON.stringify({
+      model: "free",
+      max_tokens: 32,
+      stream: true,
+      messages: [
+        { role: "user", content: "读文件" },
+        { role: "assistant", content: [{ type: "tool_use", id: "call_1", name: "read", input: { path: "a.txt" } }] },
+        { role: "user", content: [{ type: "tool_result", tool_use_id: "call_1", content: "hello" }] },
+      ],
+    }),
+  });
+  assert.equal(res.status, 200);
+  assert.equal(bodies.length, 1, "带工具历史时不应把原形态发给上游");
+  const flat = JSON.stringify(bodies[0].messages);
+  assert.ok(!flat.includes('"type":"tool_use"'));
+  assert.ok(!flat.includes('"type":"tool_result"'));
+  assert.match(flat, /called tool read/);
+  assert.match(flat, /hello/);
+});
+
 test("不支持的模型路由（403 unsupported_model_route）翻成中文指引且不判登录失效", async () => {
   const auth = await makeAuth();
   const plugin = await makePlugin(async (url) => {

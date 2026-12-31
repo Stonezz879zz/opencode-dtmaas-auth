@@ -116,3 +116,40 @@ freecode 官方文档（`https://freecode.sh/docs/terminal-install`）已写明�
 - `unsupported_model_route` 翻成中文并带 `x-magpie-hint: freecode unsupported model route`，
   `signIn` 保持 `kept`（模型名问题不是登录失效），提示改用目录 id（如 `free`）。
 - 测试 `makePlugin` 固定 `desktopRelay: () => null`，测试不再依赖本机桌面端是否在线；新增 1 项断言。
+
+## 真实使用时 403 的根因：带工具调用的历史（2026-12-31）
+
+现象：测试模型正常，真实对话（多轮 + 工具调用）第 2~3 轮起持续报
+`custom-model-403 / 自定义模型鉴权失败`。
+
+从 Magpie 网关的 `usage.jsonl` 取到实际请求（都在 11:01 的同一会话）：
+
+| 时间 | 上报字节 | 结果 |
+| --- | --- | --- |
+| 11:01:22 | 3,129 | 200（首轮，纯文本） |
+| 11:01:22 | 92,211 | 200 finish_reason=tool_use（模型调了工具） |
+| 11:01:29 | 177,049 | **403** `Free Code hit an unexpected error. Try again in a moment.` |
+
+对照实验（同一账号、同一模型、同一时段）：
+
+| 请求形态 | 结果 |
+| --- | --- |
+| 纯文本多轮（user/assistant 交替） | 200 |
+| 历史里带 assistant `tool_use` + `tool_result` | **403**（有无声明 `tools` 都一样） |
+| tool_use 是唯一工具调用 / 多个 tool_use / 无 tools 声明 | 全部 403 |
+| 2 万 token（92 KB）以上单轮请求 | 200 |
+
+结论：不是体积、不是模型名、不是登录失效；是 FreeCode 对**历史里出现工具调用块**的请求
+直接拒（403，且报错文案是通用句）。模型一旦调过工具，后续轮次就全挂。
+
+修复（`src/vendors/freecode/gateway.mjs`）：
+
+- 推理入口先看请求里有没有工具形态的历史（`role: "tool"`、`tool_result`、`tool_use`）；
+- 有就先**压平成纯文本**（assistant 的工具调用记为 `[called tool X with {...}]`，工具结果并入
+  用户侧文本，保留 `tool_use_id` 标注），再发给上游；压平后不再触发那条 403；
+- 压平后若仍被 403，回退到原形态再试一次（保证「上游哪天修好就能用回原生工具流」）；
+- 压平只影响发给上游的副本，返回给客户端仍是标准 SSE。
+
+真机验证（2026-12-31，账号 `{{SECRET_...}}`）：压平后 A（`tool_use` + `tool_result`）、B、E、F
+四种形态全部 200 并正常返回 `message_start` / `delta`；纯文本多轮仍 200。
+测试 `test/freecode` 新增 1 项（共 18 项通过），全量 570 项（569 通过、1 跳过）。
